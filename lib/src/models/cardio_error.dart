@@ -31,7 +31,7 @@ enum CardioErrorCode {
 /// Why something the SDK was asked to do didn't happen.
 @immutable
 class CardioError implements Exception {
-  const CardioError({this.code, required this.message});
+  const CardioError({this.code, required this.message, this.serverCode});
 
   /// The web SDK's error code, or null when the error has none (e.g. a malformed environment).
   final CardioErrorCode? code;
@@ -39,12 +39,18 @@ class CardioError implements Exception {
   /// A description in English, for logs — not meant to be shown to the user as is.
   final String message;
 
-  @override
-  bool operator ==(Object other) =>
-      other is CardioError && other.code == code && other.message == message;
+  /// The API's own code when it sent one, e.g. "BP_REPEAT_TEST" on an appointment scan.
+  final String? serverCode;
 
   @override
-  int get hashCode => Object.hash(code, message);
+  bool operator ==(Object other) =>
+      other is CardioError &&
+      other.code == code &&
+      other.message == message &&
+      other.serverCode == serverCode;
+
+  @override
+  int get hashCode => Object.hash(code, message, serverCode);
 
   @override
   String toString() => 'CardioError(${code?.value ?? 'no code'}): $message';

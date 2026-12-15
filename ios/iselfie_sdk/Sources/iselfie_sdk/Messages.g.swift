@@ -218,6 +218,14 @@ enum ProgressBarPositionMessage: Int, CaseIterable {
   case bottom = 1
 }
 
+enum BloodPressureColorMessage: Int, CaseIterable {
+  case green = 0
+  case yellow = 1
+  case amber = 2
+  case red = 3
+  case gray = 4
+}
+
 enum CardioScanFailureKindMessage: Int, CaseIterable {
   case unavailable = 0
   case resultError = 1
@@ -235,6 +243,11 @@ enum CardioTestStepMessage: Int, CaseIterable {
   case completed = 4
   case failed = 5
   case cancelled = 6
+}
+
+enum CardioSexAtBirthMessage: Int, CaseIterable {
+  case male = 0
+  case female = 1
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
@@ -339,39 +352,45 @@ struct CardioErrorMessage: Hashable, CustomStringConvertible {
   /// The web SDK's error code (e.g. "AIZERR002"), or null when the error has none.
   var code: String? = nil
   var message: String
+  /// The API's own code when it sent one, e.g. "BP_REPEAT_TEST".
+  var serverCode: String? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromList(_ pigeonVar_list: [Any?]) -> CardioErrorMessage? {
     let code: String? = nilOrValue(pigeonVar_list[0])
     let message = pigeonVar_list[1] as! String
+    let serverCode: String? = nilOrValue(pigeonVar_list[2])
 
     return CardioErrorMessage(
       code: code,
-      message: message
+      message: message,
+      serverCode: serverCode
     )
   }
   func toList() -> [Any?] {
     return [
       code,
       message,
+      serverCode,
     ]
   }
   static func == (lhs: CardioErrorMessage, rhs: CardioErrorMessage) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.code, rhs.code) && MessagesPigeonInternal.deepEquals(lhs.message, rhs.message)
+    return MessagesPigeonInternal.deepEquals(lhs.code, rhs.code) && MessagesPigeonInternal.deepEquals(lhs.message, rhs.message) && MessagesPigeonInternal.deepEquals(lhs.serverCode, rhs.serverCode)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("CardioErrorMessage")
     MessagesPigeonInternal.deepHash(value: code, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: message, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: serverCode, hasher: &hasher)
   }
 
   public var description: String {
-    return "CardioErrorMessage(code: \(String(describing: code)), message: \(String(describing: message)))"
+    return "CardioErrorMessage(code: \(String(describing: code)), message: \(String(describing: message)), serverCode: \(String(describing: serverCode)))"
   }
 }
 
@@ -764,6 +783,8 @@ struct BloodPressureMessage: Hashable, CustomStringConvertible {
   var systolic: Int64
   var diastolic: Int64
   var label: String? = nil
+  /// Set when the numbers come from the patient's calibration (appointment scan).
+  var calibration: BloodPressureCalibrationMessage? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -771,11 +792,13 @@ struct BloodPressureMessage: Hashable, CustomStringConvertible {
     let systolic = pigeonVar_list[0] as! Int64
     let diastolic = pigeonVar_list[1] as! Int64
     let label: String? = nilOrValue(pigeonVar_list[2])
+    let calibration: BloodPressureCalibrationMessage? = nilOrValue(pigeonVar_list[3])
 
     return BloodPressureMessage(
       systolic: systolic,
       diastolic: diastolic,
-      label: label
+      label: label,
+      calibration: calibration
     )
   }
   func toList() -> [Any?] {
@@ -783,13 +806,14 @@ struct BloodPressureMessage: Hashable, CustomStringConvertible {
       systolic,
       diastolic,
       label,
+      calibration,
     ]
   }
   static func == (lhs: BloodPressureMessage, rhs: BloodPressureMessage) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.systolic, rhs.systolic) && MessagesPigeonInternal.deepEquals(lhs.diastolic, rhs.diastolic) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label)
+    return MessagesPigeonInternal.deepEquals(lhs.systolic, rhs.systolic) && MessagesPigeonInternal.deepEquals(lhs.diastolic, rhs.diastolic) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label) && MessagesPigeonInternal.deepEquals(lhs.calibration, rhs.calibration)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -797,10 +821,112 @@ struct BloodPressureMessage: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: systolic, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: diastolic, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: calibration, hasher: &hasher)
   }
 
   public var description: String {
-    return "BloodPressureMessage(systolic: \(String(describing: systolic)), diastolic: \(String(describing: diastolic)), label: \(String(describing: label)))"
+    return "BloodPressureMessage(systolic: \(String(describing: systolic)), diastolic: \(String(describing: diastolic)), label: \(String(describing: label)), calibration: \(String(describing: calibration)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct BloodPressureCalibrationMessage: Hashable, CustomStringConvertible {
+  /// Milliseconds since the epoch, UTC.
+  var calibratedAtMillis: Int64? = nil
+  var validUntilMillis: Int64? = nil
+  var isExpired: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> BloodPressureCalibrationMessage? {
+    let calibratedAtMillis: Int64? = nilOrValue(pigeonVar_list[0])
+    let validUntilMillis: Int64? = nilOrValue(pigeonVar_list[1])
+    let isExpired = pigeonVar_list[2] as! Bool
+
+    return BloodPressureCalibrationMessage(
+      calibratedAtMillis: calibratedAtMillis,
+      validUntilMillis: validUntilMillis,
+      isExpired: isExpired
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      calibratedAtMillis,
+      validUntilMillis,
+      isExpired,
+    ]
+  }
+  static func == (lhs: BloodPressureCalibrationMessage, rhs: BloodPressureCalibrationMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.calibratedAtMillis, rhs.calibratedAtMillis) && MessagesPigeonInternal.deepEquals(lhs.validUntilMillis, rhs.validUntilMillis) && MessagesPigeonInternal.deepEquals(lhs.isExpired, rhs.isExpired)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("BloodPressureCalibrationMessage")
+    MessagesPigeonInternal.deepHash(value: calibratedAtMillis, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: validUntilMillis, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: isExpired, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "BloodPressureCalibrationMessage(calibratedAtMillis: \(String(describing: calibratedAtMillis)), validUntilMillis: \(String(describing: validUntilMillis)), isExpired: \(String(describing: isExpired)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct BloodPressureClassificationMessage: Hashable, CustomStringConvertible {
+  var color: BloodPressureColorMessage
+  var label: String
+  var message: String? = nil
+  var localizedLabel: String? = nil
+  var text: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> BloodPressureClassificationMessage? {
+    let color = pigeonVar_list[0] as! BloodPressureColorMessage
+    let label = pigeonVar_list[1] as! String
+    let message: String? = nilOrValue(pigeonVar_list[2])
+    let localizedLabel: String? = nilOrValue(pigeonVar_list[3])
+    let text: String? = nilOrValue(pigeonVar_list[4])
+
+    return BloodPressureClassificationMessage(
+      color: color,
+      label: label,
+      message: message,
+      localizedLabel: localizedLabel,
+      text: text
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      color,
+      label,
+      message,
+      localizedLabel,
+      text,
+    ]
+  }
+  static func == (lhs: BloodPressureClassificationMessage, rhs: BloodPressureClassificationMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.color, rhs.color) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label) && MessagesPigeonInternal.deepEquals(lhs.message, rhs.message) && MessagesPigeonInternal.deepEquals(lhs.localizedLabel, rhs.localizedLabel) && MessagesPigeonInternal.deepEquals(lhs.text, rhs.text)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("BloodPressureClassificationMessage")
+    MessagesPigeonInternal.deepHash(value: color, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: message, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: localizedLabel, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: text, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "BloodPressureClassificationMessage(color: \(String(describing: color)), label: \(String(describing: label)), message: \(String(describing: message)), localizedLabel: \(String(describing: localizedLabel)), text: \(String(describing: text)))"
   }
 }
 
@@ -812,6 +938,7 @@ struct CardioResultMessage: Hashable, CustomStringConvertible {
   var heartRate: Int64? = nil
   var heartRateConfidence: String? = nil
   var bloodPressure: BloodPressureMessage? = nil
+  var bloodPressureClassification: BloodPressureClassificationMessage? = nil
   var spo2: Int64? = nil
   var hrv: Int64? = nil
   var respiratoryRate: Int64? = nil
@@ -828,12 +955,13 @@ struct CardioResultMessage: Hashable, CustomStringConvertible {
     let heartRate: Int64? = nilOrValue(pigeonVar_list[2])
     let heartRateConfidence: String? = nilOrValue(pigeonVar_list[3])
     let bloodPressure: BloodPressureMessage? = nilOrValue(pigeonVar_list[4])
-    let spo2: Int64? = nilOrValue(pigeonVar_list[5])
-    let hrv: Int64? = nilOrValue(pigeonVar_list[6])
-    let respiratoryRate: Int64? = nilOrValue(pigeonVar_list[7])
-    let appUserId: String? = nilOrValue(pigeonVar_list[8])
-    let elapsedSeconds: Double? = nilOrValue(pigeonVar_list[9])
-    let rawJson = pigeonVar_list[10] as! String
+    let bloodPressureClassification: BloodPressureClassificationMessage? = nilOrValue(pigeonVar_list[5])
+    let spo2: Int64? = nilOrValue(pigeonVar_list[6])
+    let hrv: Int64? = nilOrValue(pigeonVar_list[7])
+    let respiratoryRate: Int64? = nilOrValue(pigeonVar_list[8])
+    let appUserId: String? = nilOrValue(pigeonVar_list[9])
+    let elapsedSeconds: Double? = nilOrValue(pigeonVar_list[10])
+    let rawJson = pigeonVar_list[11] as! String
 
     return CardioResultMessage(
       testId: testId,
@@ -841,6 +969,7 @@ struct CardioResultMessage: Hashable, CustomStringConvertible {
       heartRate: heartRate,
       heartRateConfidence: heartRateConfidence,
       bloodPressure: bloodPressure,
+      bloodPressureClassification: bloodPressureClassification,
       spo2: spo2,
       hrv: hrv,
       respiratoryRate: respiratoryRate,
@@ -856,6 +985,7 @@ struct CardioResultMessage: Hashable, CustomStringConvertible {
       heartRate,
       heartRateConfidence,
       bloodPressure,
+      bloodPressureClassification,
       spo2,
       hrv,
       respiratoryRate,
@@ -868,7 +998,7 @@ struct CardioResultMessage: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.testId, rhs.testId) && MessagesPigeonInternal.deepEquals(lhs.createdAtMillis, rhs.createdAtMillis) && MessagesPigeonInternal.deepEquals(lhs.heartRate, rhs.heartRate) && MessagesPigeonInternal.deepEquals(lhs.heartRateConfidence, rhs.heartRateConfidence) && MessagesPigeonInternal.deepEquals(lhs.bloodPressure, rhs.bloodPressure) && MessagesPigeonInternal.deepEquals(lhs.spo2, rhs.spo2) && MessagesPigeonInternal.deepEquals(lhs.hrv, rhs.hrv) && MessagesPigeonInternal.deepEquals(lhs.respiratoryRate, rhs.respiratoryRate) && MessagesPigeonInternal.deepEquals(lhs.appUserId, rhs.appUserId) && MessagesPigeonInternal.deepEquals(lhs.elapsedSeconds, rhs.elapsedSeconds) && MessagesPigeonInternal.deepEquals(lhs.rawJson, rhs.rawJson)
+    return MessagesPigeonInternal.deepEquals(lhs.testId, rhs.testId) && MessagesPigeonInternal.deepEquals(lhs.createdAtMillis, rhs.createdAtMillis) && MessagesPigeonInternal.deepEquals(lhs.heartRate, rhs.heartRate) && MessagesPigeonInternal.deepEquals(lhs.heartRateConfidence, rhs.heartRateConfidence) && MessagesPigeonInternal.deepEquals(lhs.bloodPressure, rhs.bloodPressure) && MessagesPigeonInternal.deepEquals(lhs.bloodPressureClassification, rhs.bloodPressureClassification) && MessagesPigeonInternal.deepEquals(lhs.spo2, rhs.spo2) && MessagesPigeonInternal.deepEquals(lhs.hrv, rhs.hrv) && MessagesPigeonInternal.deepEquals(lhs.respiratoryRate, rhs.respiratoryRate) && MessagesPigeonInternal.deepEquals(lhs.appUserId, rhs.appUserId) && MessagesPigeonInternal.deepEquals(lhs.elapsedSeconds, rhs.elapsedSeconds) && MessagesPigeonInternal.deepEquals(lhs.rawJson, rhs.rawJson)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -878,6 +1008,7 @@ struct CardioResultMessage: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: heartRate, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: heartRateConfidence, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: bloodPressure, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: bloodPressureClassification, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: spo2, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: hrv, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: respiratoryRate, hasher: &hasher)
@@ -887,7 +1018,7 @@ struct CardioResultMessage: Hashable, CustomStringConvertible {
   }
 
   public var description: String {
-    return "CardioResultMessage(testId: \(String(describing: testId)), createdAtMillis: \(String(describing: createdAtMillis)), heartRate: \(String(describing: heartRate)), heartRateConfidence: \(String(describing: heartRateConfidence)), bloodPressure: \(String(describing: bloodPressure)), spo2: \(String(describing: spo2)), hrv: \(String(describing: hrv)), respiratoryRate: \(String(describing: respiratoryRate)), appUserId: \(String(describing: appUserId)), elapsedSeconds: \(String(describing: elapsedSeconds)), rawJson: \(String(describing: rawJson)))"
+    return "CardioResultMessage(testId: \(String(describing: testId)), createdAtMillis: \(String(describing: createdAtMillis)), heartRate: \(String(describing: heartRate)), heartRateConfidence: \(String(describing: heartRateConfidence)), bloodPressure: \(String(describing: bloodPressure)), bloodPressureClassification: \(String(describing: bloodPressureClassification)), spo2: \(String(describing: spo2)), hrv: \(String(describing: hrv)), respiratoryRate: \(String(describing: respiratoryRate)), appUserId: \(String(describing: appUserId)), elapsedSeconds: \(String(describing: elapsedSeconds)), rawJson: \(String(describing: rawJson)))"
   }
 }
 
@@ -1015,6 +1146,168 @@ struct CardioTestStatusMessage: Hashable, CustomStringConvertible {
   }
 }
 
+/// Generated class from Pigeon that represents data sent in messages.
+struct CardioPatientStatusMessage: Hashable, CustomStringConvertible {
+  var appUserId: String
+  /// "YYYY-MM-DD" (Gregorian); null: not given yet.
+  var dateOfBirth: String? = nil
+  var sexAtBirth: CardioSexAtBirthMessage? = nil
+  var isCalibrated: Bool
+  var isExpired: Bool
+  /// Milliseconds since the epoch, UTC.
+  var calibratedAtMillis: Int64? = nil
+  var validUntilMillis: Int64? = nil
+  var readings: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> CardioPatientStatusMessage? {
+    let appUserId = pigeonVar_list[0] as! String
+    let dateOfBirth: String? = nilOrValue(pigeonVar_list[1])
+    let sexAtBirth: CardioSexAtBirthMessage? = nilOrValue(pigeonVar_list[2])
+    let isCalibrated = pigeonVar_list[3] as! Bool
+    let isExpired = pigeonVar_list[4] as! Bool
+    let calibratedAtMillis: Int64? = nilOrValue(pigeonVar_list[5])
+    let validUntilMillis: Int64? = nilOrValue(pigeonVar_list[6])
+    let readings = pigeonVar_list[7] as! Int64
+
+    return CardioPatientStatusMessage(
+      appUserId: appUserId,
+      dateOfBirth: dateOfBirth,
+      sexAtBirth: sexAtBirth,
+      isCalibrated: isCalibrated,
+      isExpired: isExpired,
+      calibratedAtMillis: calibratedAtMillis,
+      validUntilMillis: validUntilMillis,
+      readings: readings
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      appUserId,
+      dateOfBirth,
+      sexAtBirth,
+      isCalibrated,
+      isExpired,
+      calibratedAtMillis,
+      validUntilMillis,
+      readings,
+    ]
+  }
+  static func == (lhs: CardioPatientStatusMessage, rhs: CardioPatientStatusMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.appUserId, rhs.appUserId) && MessagesPigeonInternal.deepEquals(lhs.dateOfBirth, rhs.dateOfBirth) && MessagesPigeonInternal.deepEquals(lhs.sexAtBirth, rhs.sexAtBirth) && MessagesPigeonInternal.deepEquals(lhs.isCalibrated, rhs.isCalibrated) && MessagesPigeonInternal.deepEquals(lhs.isExpired, rhs.isExpired) && MessagesPigeonInternal.deepEquals(lhs.calibratedAtMillis, rhs.calibratedAtMillis) && MessagesPigeonInternal.deepEquals(lhs.validUntilMillis, rhs.validUntilMillis) && MessagesPigeonInternal.deepEquals(lhs.readings, rhs.readings)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("CardioPatientStatusMessage")
+    MessagesPigeonInternal.deepHash(value: appUserId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: dateOfBirth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: sexAtBirth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: isCalibrated, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: isExpired, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: calibratedAtMillis, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: validUntilMillis, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: readings, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "CardioPatientStatusMessage(appUserId: \(String(describing: appUserId)), dateOfBirth: \(String(describing: dateOfBirth)), sexAtBirth: \(String(describing: sexAtBirth)), isCalibrated: \(String(describing: isCalibrated)), isExpired: \(String(describing: isExpired)), calibratedAtMillis: \(String(describing: calibratedAtMillis)), validUntilMillis: \(String(describing: validUntilMillis)), readings: \(String(describing: readings)))"
+  }
+}
+
+/// Exactly one of the two is set.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct CardioPatientStatusOutcomeMessage: Hashable, CustomStringConvertible {
+  var patient: CardioPatientStatusMessage? = nil
+  var error: CardioErrorMessage? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> CardioPatientStatusOutcomeMessage? {
+    let patient: CardioPatientStatusMessage? = nilOrValue(pigeonVar_list[0])
+    let error: CardioErrorMessage? = nilOrValue(pigeonVar_list[1])
+
+    return CardioPatientStatusOutcomeMessage(
+      patient: patient,
+      error: error
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      patient,
+      error,
+    ]
+  }
+  static func == (lhs: CardioPatientStatusOutcomeMessage, rhs: CardioPatientStatusOutcomeMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.patient, rhs.patient) && MessagesPigeonInternal.deepEquals(lhs.error, rhs.error)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("CardioPatientStatusOutcomeMessage")
+    MessagesPigeonInternal.deepHash(value: patient, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: error, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "CardioPatientStatusOutcomeMessage(patient: \(String(describing: patient)), error: \(String(describing: error)))"
+  }
+}
+
+/// Calibrated: [patient] is set, and [test] when the user chose Start test on "Calibration
+/// Complete!". Not calibrated: only [failure] is set.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct CardioCalibrationOutcomeMessage: Hashable, CustomStringConvertible {
+  var patient: CardioPatientStatusMessage? = nil
+  var test: CardioTestOutcomeMessage? = nil
+  var failure: CardioScanFailureMessage? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> CardioCalibrationOutcomeMessage? {
+    let patient: CardioPatientStatusMessage? = nilOrValue(pigeonVar_list[0])
+    let test: CardioTestOutcomeMessage? = nilOrValue(pigeonVar_list[1])
+    let failure: CardioScanFailureMessage? = nilOrValue(pigeonVar_list[2])
+
+    return CardioCalibrationOutcomeMessage(
+      patient: patient,
+      test: test,
+      failure: failure
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      patient,
+      test,
+      failure,
+    ]
+  }
+  static func == (lhs: CardioCalibrationOutcomeMessage, rhs: CardioCalibrationOutcomeMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.patient, rhs.patient) && MessagesPigeonInternal.deepEquals(lhs.test, rhs.test) && MessagesPigeonInternal.deepEquals(lhs.failure, rhs.failure)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("CardioCalibrationOutcomeMessage")
+    MessagesPigeonInternal.deepHash(value: patient, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: test, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: failure, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "CardioCalibrationOutcomeMessage(patient: \(String(describing: patient)), test: \(String(describing: test)), failure: \(String(describing: failure)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -1051,43 +1344,65 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 134:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return CardioScanFailureKindMessage(rawValue: enumResultAsInt)
+        return BloodPressureColorMessage(rawValue: enumResultAsInt)
       }
       return nil
     case 135:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return CardioTestStepMessage(rawValue: enumResultAsInt)
+        return CardioScanFailureKindMessage(rawValue: enumResultAsInt)
       }
       return nil
     case 136:
-      return EnvironmentMessage.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return CardioTestStepMessage(rawValue: enumResultAsInt)
+      }
+      return nil
     case 137:
-      return InitializeRequest.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return CardioSexAtBirthMessage(rawValue: enumResultAsInt)
+      }
+      return nil
     case 138:
-      return CardioErrorMessage.fromList(self.readValue() as! [Any?])
+      return EnvironmentMessage.fromList(self.readValue() as! [Any?])
     case 139:
-      return AvailabilityMessage.fromList(self.readValue() as! [Any?])
+      return InitializeRequest.fromList(self.readValue() as! [Any?])
     case 140:
-      return CardioPaletteMessage.fromList(self.readValue() as! [Any?])
+      return CardioErrorMessage.fromList(self.readValue() as! [Any?])
     case 141:
-      return CardioStyleMessage.fromList(self.readValue() as! [Any?])
+      return AvailabilityMessage.fromList(self.readValue() as! [Any?])
     case 142:
-      return InstructionItemMessage.fromList(self.readValue() as! [Any?])
+      return CardioPaletteMessage.fromList(self.readValue() as! [Any?])
     case 143:
-      return InstructionTranslationMessage.fromList(self.readValue() as! [Any?])
+      return CardioStyleMessage.fromList(self.readValue() as! [Any?])
     case 144:
-      return CardioTestOptionsMessage.fromList(self.readValue() as! [Any?])
+      return InstructionItemMessage.fromList(self.readValue() as! [Any?])
     case 145:
-      return BloodPressureMessage.fromList(self.readValue() as! [Any?])
+      return InstructionTranslationMessage.fromList(self.readValue() as! [Any?])
     case 146:
-      return CardioResultMessage.fromList(self.readValue() as! [Any?])
+      return CardioTestOptionsMessage.fromList(self.readValue() as! [Any?])
     case 147:
-      return CardioScanFailureMessage.fromList(self.readValue() as! [Any?])
+      return BloodPressureMessage.fromList(self.readValue() as! [Any?])
     case 148:
-      return CardioTestOutcomeMessage.fromList(self.readValue() as! [Any?])
+      return BloodPressureCalibrationMessage.fromList(self.readValue() as! [Any?])
     case 149:
+      return BloodPressureClassificationMessage.fromList(self.readValue() as! [Any?])
+    case 150:
+      return CardioResultMessage.fromList(self.readValue() as! [Any?])
+    case 151:
+      return CardioScanFailureMessage.fromList(self.readValue() as! [Any?])
+    case 152:
+      return CardioTestOutcomeMessage.fromList(self.readValue() as! [Any?])
+    case 153:
       return CardioTestStatusMessage.fromList(self.readValue() as! [Any?])
+    case 154:
+      return CardioPatientStatusMessage.fromList(self.readValue() as! [Any?])
+    case 155:
+      return CardioPatientStatusOutcomeMessage.fromList(self.readValue() as! [Any?])
+    case 156:
+      return CardioCalibrationOutcomeMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -1111,53 +1426,74 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? ProgressBarPositionMessage {
       super.writeByte(133)
       super.writeValue(value.rawValue)
-    } else if let value = value as? CardioScanFailureKindMessage {
+    } else if let value = value as? BloodPressureColorMessage {
       super.writeByte(134)
       super.writeValue(value.rawValue)
-    } else if let value = value as? CardioTestStepMessage {
+    } else if let value = value as? CardioScanFailureKindMessage {
       super.writeByte(135)
       super.writeValue(value.rawValue)
-    } else if let value = value as? EnvironmentMessage {
+    } else if let value = value as? CardioTestStepMessage {
       super.writeByte(136)
-      super.writeValue(value.toList())
-    } else if let value = value as? InitializeRequest {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? CardioSexAtBirthMessage {
       super.writeByte(137)
-      super.writeValue(value.toList())
-    } else if let value = value as? CardioErrorMessage {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? EnvironmentMessage {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? AvailabilityMessage {
+    } else if let value = value as? InitializeRequest {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? CardioPaletteMessage {
+    } else if let value = value as? CardioErrorMessage {
       super.writeByte(140)
       super.writeValue(value.toList())
-    } else if let value = value as? CardioStyleMessage {
+    } else if let value = value as? AvailabilityMessage {
       super.writeByte(141)
       super.writeValue(value.toList())
-    } else if let value = value as? InstructionItemMessage {
+    } else if let value = value as? CardioPaletteMessage {
       super.writeByte(142)
       super.writeValue(value.toList())
-    } else if let value = value as? InstructionTranslationMessage {
+    } else if let value = value as? CardioStyleMessage {
       super.writeByte(143)
       super.writeValue(value.toList())
-    } else if let value = value as? CardioTestOptionsMessage {
+    } else if let value = value as? InstructionItemMessage {
       super.writeByte(144)
       super.writeValue(value.toList())
-    } else if let value = value as? BloodPressureMessage {
+    } else if let value = value as? InstructionTranslationMessage {
       super.writeByte(145)
       super.writeValue(value.toList())
-    } else if let value = value as? CardioResultMessage {
+    } else if let value = value as? CardioTestOptionsMessage {
       super.writeByte(146)
       super.writeValue(value.toList())
-    } else if let value = value as? CardioScanFailureMessage {
+    } else if let value = value as? BloodPressureMessage {
       super.writeByte(147)
       super.writeValue(value.toList())
-    } else if let value = value as? CardioTestOutcomeMessage {
+    } else if let value = value as? BloodPressureCalibrationMessage {
       super.writeByte(148)
       super.writeValue(value.toList())
-    } else if let value = value as? CardioTestStatusMessage {
+    } else if let value = value as? BloodPressureClassificationMessage {
       super.writeByte(149)
+      super.writeValue(value.toList())
+    } else if let value = value as? CardioResultMessage {
+      super.writeByte(150)
+      super.writeValue(value.toList())
+    } else if let value = value as? CardioScanFailureMessage {
+      super.writeByte(151)
+      super.writeValue(value.toList())
+    } else if let value = value as? CardioTestOutcomeMessage {
+      super.writeByte(152)
+      super.writeValue(value.toList())
+    } else if let value = value as? CardioTestStatusMessage {
+      super.writeByte(153)
+      super.writeValue(value.toList())
+    } else if let value = value as? CardioPatientStatusMessage {
+      super.writeByte(154)
+      super.writeValue(value.toList())
+    } else if let value = value as? CardioPatientStatusOutcomeMessage {
+      super.writeByte(155)
+      super.writeValue(value.toList())
+    } else if let value = value as? CardioCalibrationOutcomeMessage {
+      super.writeByte(156)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -1192,6 +1528,15 @@ protocol ISelfieCardioHostApi {
   func isInstructionPageDismissedByUser() throws -> Bool
   /// Shows the instructions page again from the next test on.
   func resetInstructionPageDontShowAgain() throws
+  /// The session patient's (appUserId) profile and calibration.
+  func patientStatus() async throws -> CardioPatientStatusOutcomeMessage
+  /// Opens the native calibration flow and answers when it closes — calibrated (and the test, when
+  /// started from it) or the failure. Fails with "test-in-progress" while a test or calibration is
+  /// open. Test statuses come through onTestStatus.
+  func startCalibration(options: CardioTestOptionsMessage) async throws -> CardioCalibrationOutcomeMessage
+  /// Opens the native appointment scan (status → calibrated scan, or the questions first) and
+  /// answers when it closes. Fails with "test-in-progress" while another flow is open.
+  func startAppointmentScan(options: CardioTestOptionsMessage) async throws -> CardioTestOutcomeMessage
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1291,6 +1636,61 @@ class ISelfieCardioHostApiSetup {
       }
     } else {
       resetInstructionPageDontShowAgainChannel.setMessageHandler(nil)
+    }
+    /// The session patient's (appUserId) profile and calibration.
+    let patientStatusChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.patientStatus\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      patientStatusChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.patientStatus()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      patientStatusChannel.setMessageHandler(nil)
+    }
+    /// Opens the native calibration flow and answers when it closes — calibrated (and the test, when
+    /// started from it) or the failure. Fails with "test-in-progress" while a test or calibration is
+    /// open. Test statuses come through onTestStatus.
+    let startCalibrationChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.startCalibration\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      startCalibrationChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let optionsArg = args[0] as! CardioTestOptionsMessage
+        Task { @MainActor in
+          do {
+            let result = try await api.startCalibration(options: optionsArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      startCalibrationChannel.setMessageHandler(nil)
+    }
+    /// Opens the native appointment scan (status → calibrated scan, or the questions first) and
+    /// answers when it closes. Fails with "test-in-progress" while another flow is open.
+    let startAppointmentScanChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.startAppointmentScan\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      startAppointmentScanChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let optionsArg = args[0] as! CardioTestOptionsMessage
+        Task { @MainActor in
+          do {
+            let result = try await api.startAppointmentScan(options: optionsArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      startAppointmentScanChannel.setMessageHandler(nil)
     }
   }
 }

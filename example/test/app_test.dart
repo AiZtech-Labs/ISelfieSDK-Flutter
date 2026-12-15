@@ -84,7 +84,8 @@ void main() {
     await tester.pumpWidget(ExampleApp(store: store));
     await tester.pump();
 
-    expect(find.text('Organization: org-1'), findsOneWidget);
+    expect(find.text('org-1'), findsOneWidget);
+    expect(find.text('Development'), findsOneWidget);
     expect(find.text('Sign in with a test organization'), findsNothing);
 
     // Let the automatic initialize finish (the token request fails in tests: no network).

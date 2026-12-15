@@ -1,4 +1,7 @@
 import 'models/availability.dart';
+import 'models/cardio_calibration_outcome.dart';
+import 'models/cardio_error.dart';
+import 'models/cardio_patient.dart';
 import 'models/cardio_scan_failure.dart';
 import 'models/cardio_test_options.dart';
 import 'models/cardio_test_outcome.dart';
@@ -90,4 +93,54 @@ abstract final class ISelfieCardio {
   /// setting in your app.
   static Future<void> resetInstructionPageDontShowAgain() =>
       ISelfieSdkPlatform.instance.resetInstructionPageDontShowAgain();
+
+  /// The session's patient (the [initialize] `appUserId`): date of birth, sex at birth and BP
+  /// calibration — e.g. to offer [startCalibration] when
+  /// `!patient.calibration.isCalibrated`. Throws a [CardioError] when there's no session or
+  /// `appUserId`, or the API can't be reached.
+  static Future<CardioPatientStatus> patientStatus() => ISelfieSdkPlatform.instance.patientStatus();
+
+  /// Opens the ready-made BP calibration full screen over the app — date of birth and sex at
+  /// birth (only while the patient hasn't given them; both can be skipped), "How to Calibrate",
+  /// the cuff reading, the scan, then "Calibration Complete!" with **Start test** — and completes
+  /// when it closes. Needs an `appUserId` in [initialize].
+  ///
+  /// ```dart
+  /// final outcome = await ISelfieCardio.startCalibration();
+  /// switch (outcome) {
+  ///   case CardioCalibrationCompleted(:final patient, :final test):
+  ///     // patient.calibration.validUntil; test: null when the user closed on
+  ///     // "Calibration Complete!", else the test's CardioTestOutcome.
+  ///   case CardioCalibrationFailed(:final failure):
+  ///     // CancelledFailure: the user closed it.
+  /// }
+  /// ```
+  ///
+  /// The calibration scan isn't stored as a test and uses no quota; the test started from it
+  /// checks the plan like [startCardioTest] and uses all of [options]. [onTestStatus] follows that
+  /// test. One test or calibration at a time.
+  static Future<CardioCalibrationOutcome> startCalibration({
+    CardioTestOptions options = const CardioTestOptions(),
+    void Function(CardioTestStatus status)? onTestStatus,
+  }) {
+    return ISelfieSdkPlatform.instance.startCalibration(options: options, onTestStatus: onTestStatus);
+  }
+
+  /// The TeleHealth appointment scan of the session's patient (`appUserId` in [initialize] is
+  /// required). It reads the patient's status, then:
+  /// - calibrated → the scan, with [CardioResult.bloodPressure] in numbers from the calibration;
+  /// - calibration expired → "Calibration expired": Recalibrate, or Not now (the scan with the
+  ///   expired calibration, `bloodPressure.calibration.isExpired`);
+  /// - never calibrated → "Would you like to calibrate before this scan?": Calibrate, or Skip:
+  ///   date of birth and sex at birth if missing (required), the hypertension question, then the
+  ///   scan, with [CardioResult.bloodPressureClassification] (colour + label, no numbers).
+  ///
+  /// Completes like [startCardioTest]; [CancelledFailure] when the user closed it. Only the
+  /// classification shown reaches the organization's webhook. One flow at a time.
+  static Future<CardioTestOutcome> startAppointmentScan({
+    CardioTestOptions options = const CardioTestOptions(),
+    void Function(CardioTestStatus status)? onStatus,
+  }) {
+    return ISelfieSdkPlatform.instance.startAppointmentScan(options: options, onStatus: onStatus);
+  }
 }

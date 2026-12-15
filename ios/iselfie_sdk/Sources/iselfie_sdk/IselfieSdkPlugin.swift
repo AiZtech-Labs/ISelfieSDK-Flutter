@@ -6,8 +6,9 @@ import UIKit
 public final class ISelfieSdkPlugin: NSObject, FlutterPlugin, ISelfieCardioHostApi {
   private let flutterApi: ISelfieCardioFlutterApi
 
-  /// The test that's open (or checking the plan), so a second start can't orphan its caller.
-  private var openTest: ISelfieCardioTestViewController?
+  /// The test, calibration or appointment scan that's open (or starting), so a second start can't
+  /// orphan its caller.
+  private var openTest: AnyObject?
 
   init(flutterApi: ISelfieCardioFlutterApi) {
     self.flutterApi = flutterApi
@@ -72,6 +73,28 @@ public final class ISelfieSdkPlugin: NSObject, FlutterPlugin, ISelfieCardioHostA
     CardioInstructionPage.resetDontShowAgain()
   }
 
+  func patientStatus() async throws -> CardioPatientStatusOutcomeMessage {
+    // The native completion always fires exactly once, on the main thread.
+    await withCheckedContinuation { continuation in
+      ISelfieCardio.patientStatus { result in
+        switch result {
+        case .success(let patient):
+          continuation.resume(returning: CardioPatientStatusOutcomeMessage(patient: patient.toMessage()))
+        case .failure(let error):
+          continuation.resume(returning: CardioPatientStatusOutcomeMessage(error: error.toMessage()))
+        }
+      }
+    }
+  }
+
+  func startCalibration(options: CardioTestOptionsMessage) async throws -> CardioCalibrationOutcomeMessage {
+    try await presentCalibration(options: options)
+  }
+
+  func startAppointmentScan(options: CardioTestOptionsMessage) async throws -> CardioTestOutcomeMessage {
+    try await presentAppointmentScan(options: options)
+  }
+
   // MARK: - Helpers
 
   /// UIKit work, so on the main thread.
@@ -98,6 +121,60 @@ public final class ISelfieSdkPlugin: NSObject, FlutterPlugin, ISelfieCardioHostA
         continuation.resume(returning: CardioTestOutcomeMessage(failure: failure.toMessage()))
       }
       test.start(from: presenter)
+    }
+  }
+
+  /// UIKit work, so on the main thread.
+  @MainActor
+  private func presentCalibration(options: CardioTestOptionsMessage) async throws -> CardioCalibrationOutcomeMessage {
+    guard openTest == nil else {
+      throw PigeonError(code: "test-in-progress", message: "A cardio test or calibration is already open", details: nil)
+    }
+    guard let presenter = Self.topViewController() else {
+      throw PigeonError(code: "no-view-controller", message: "No view controller to present the calibration from", details: nil)
+    }
+
+    let calibration = ISelfieCardioCalibrationViewController(options: options.toNative())
+    openTest = calibration
+    defer { openTest = nil }
+
+    // Exactly one of onCompleted / onFailed fires, on the main thread, when the flow closes.
+    return await withCheckedContinuation { continuation in
+      calibration.onTestStatus = { [weak self] status in self?.send(status.toMessage()) }
+      calibration.onCompleted = { patient, test in
+        continuation.resume(returning: CardioCalibrationOutcomeMessage(patient: patient.toMessage(), test: test?.toMessage()))
+      }
+      calibration.onFailed = { failure in
+        continuation.resume(returning: CardioCalibrationOutcomeMessage(failure: failure.toMessage()))
+      }
+      calibration.start(from: presenter)
+    }
+  }
+
+  /// UIKit work, so on the main thread.
+  @MainActor
+  private func presentAppointmentScan(options: CardioTestOptionsMessage) async throws -> CardioTestOutcomeMessage {
+    guard openTest == nil else {
+      throw PigeonError(code: "test-in-progress", message: "A cardio test or calibration is already open", details: nil)
+    }
+    guard let presenter = Self.topViewController() else {
+      throw PigeonError(code: "no-view-controller", message: "No view controller to present the scan from", details: nil)
+    }
+
+    let scan = ISelfieCardioAppointmentScan(options: options.toNative())
+    openTest = scan
+    defer { openTest = nil }
+
+    // Exactly one of onCompleted / onFailed fires, on the main thread, when the flow closes.
+    return await withCheckedContinuation { continuation in
+      scan.onStatus = { [weak self] status in self?.send(status.toMessage()) }
+      scan.onCompleted = { result in
+        continuation.resume(returning: CardioTestOutcomeMessage(result: result.toMessage()))
+      }
+      scan.onFailed = { failure in
+        continuation.resume(returning: CardioTestOutcomeMessage(failure: failure.toMessage()))
+      }
+      scan.start(from: presenter)
     }
   }
 

@@ -271,6 +271,22 @@ enum class ProgressBarPositionMessage(val raw: Int) {
   }
 }
 
+enum class BloodPressureColorMessage(val raw: Int) {
+  GREEN(0),
+  YELLOW(1),
+  AMBER(2),
+  RED(3),
+  GRAY(4);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): BloodPressureColorMessage? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 enum class CardioScanFailureKindMessage(val raw: Int) {
   UNAVAILABLE(0),
   RESULT_ERROR(1),
@@ -301,6 +317,19 @@ enum class CardioTestStepMessage(val raw: Int) {
     private val pigeonValues = values()
 
     fun ofRaw(raw: Int): CardioTestStepMessage? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+enum class CardioSexAtBirthMessage(val raw: Int) {
+  MALE(0),
+  FEMALE(1);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): CardioSexAtBirthMessage? {
       return pigeonValues.getOrNull(raw)
     }
   }
@@ -406,20 +435,24 @@ data class InitializeRequest (
 data class CardioErrorMessage (
   /** The web SDK's error code (e.g. "AIZERR002"), or null when the error has none. */
   val code: String? = null,
-  val message: String
+  val message: String,
+  /** The API's own code when it sent one, e.g. "BP_REPEAT_TEST". */
+  val serverCode: String? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): CardioErrorMessage {
       val code = pigeonVar_list[0] as String?
       val message = pigeonVar_list[1] as String
-      return CardioErrorMessage(code, message)
+      val serverCode = pigeonVar_list[2] as String?
+      return CardioErrorMessage(code, message, serverCode)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       code,
       message,
+      serverCode,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -430,17 +463,18 @@ data class CardioErrorMessage (
       return true
     }
     val other = other as CardioErrorMessage
-    return MessagesPigeonUtils.deepEquals(this.code, other.code) && MessagesPigeonUtils.deepEquals(this.message, other.message)
+    return MessagesPigeonUtils.deepEquals(this.code, other.code) && MessagesPigeonUtils.deepEquals(this.message, other.message) && MessagesPigeonUtils.deepEquals(this.serverCode, other.serverCode)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + MessagesPigeonUtils.deepHash(this.code)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.message)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.serverCode)
     return result
   }
   override fun toString(): String {
-    return "CardioErrorMessage(code=$code, message=$message)"
+    return "CardioErrorMessage(code=$code, message=$message, serverCode=$serverCode)"
   }
 }
 
@@ -815,7 +849,9 @@ data class CardioTestOptionsMessage (
 data class BloodPressureMessage (
   val systolic: Long,
   val diastolic: Long,
-  val label: String? = null
+  val label: String? = null,
+  /** Set when the numbers come from the patient's calibration (appointment scan). */
+  val calibration: BloodPressureCalibrationMessage? = null
 )
  {
   companion object {
@@ -823,7 +859,8 @@ data class BloodPressureMessage (
       val systolic = pigeonVar_list[0] as Long
       val diastolic = pigeonVar_list[1] as Long
       val label = pigeonVar_list[2] as String?
-      return BloodPressureMessage(systolic, diastolic, label)
+      val calibration = pigeonVar_list[3] as BloodPressureCalibrationMessage?
+      return BloodPressureMessage(systolic, diastolic, label, calibration)
     }
   }
   fun toList(): List<Any?> {
@@ -831,6 +868,7 @@ data class BloodPressureMessage (
       systolic,
       diastolic,
       label,
+      calibration,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -841,7 +879,7 @@ data class BloodPressureMessage (
       return true
     }
     val other = other as BloodPressureMessage
-    return MessagesPigeonUtils.deepEquals(this.systolic, other.systolic) && MessagesPigeonUtils.deepEquals(this.diastolic, other.diastolic) && MessagesPigeonUtils.deepEquals(this.label, other.label)
+    return MessagesPigeonUtils.deepEquals(this.systolic, other.systolic) && MessagesPigeonUtils.deepEquals(this.diastolic, other.diastolic) && MessagesPigeonUtils.deepEquals(this.label, other.label) && MessagesPigeonUtils.deepEquals(this.calibration, other.calibration)
   }
 
   override fun hashCode(): Int {
@@ -849,10 +887,110 @@ data class BloodPressureMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.systolic)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.diastolic)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.label)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.calibration)
     return result
   }
   override fun toString(): String {
-    return "BloodPressureMessage(systolic=$systolic, diastolic=$diastolic, label=$label)"
+    return "BloodPressureMessage(systolic=$systolic, diastolic=$diastolic, label=$label, calibration=$calibration)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class BloodPressureCalibrationMessage (
+  /** Milliseconds since the epoch, UTC. */
+  val calibratedAtMillis: Long? = null,
+  val validUntilMillis: Long? = null,
+  val isExpired: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): BloodPressureCalibrationMessage {
+      val calibratedAtMillis = pigeonVar_list[0] as Long?
+      val validUntilMillis = pigeonVar_list[1] as Long?
+      val isExpired = pigeonVar_list[2] as Boolean
+      return BloodPressureCalibrationMessage(calibratedAtMillis, validUntilMillis, isExpired)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      calibratedAtMillis,
+      validUntilMillis,
+      isExpired,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as BloodPressureCalibrationMessage
+    return MessagesPigeonUtils.deepEquals(this.calibratedAtMillis, other.calibratedAtMillis) && MessagesPigeonUtils.deepEquals(this.validUntilMillis, other.validUntilMillis) && MessagesPigeonUtils.deepEquals(this.isExpired, other.isExpired)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.calibratedAtMillis)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.validUntilMillis)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.isExpired)
+    return result
+  }
+  override fun toString(): String {
+    return "BloodPressureCalibrationMessage(calibratedAtMillis=$calibratedAtMillis, validUntilMillis=$validUntilMillis, isExpired=$isExpired)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class BloodPressureClassificationMessage (
+  val color: BloodPressureColorMessage,
+  val label: String,
+  val message: String? = null,
+  val localizedLabel: String? = null,
+  val text: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): BloodPressureClassificationMessage {
+      val color = pigeonVar_list[0] as BloodPressureColorMessage
+      val label = pigeonVar_list[1] as String
+      val message = pigeonVar_list[2] as String?
+      val localizedLabel = pigeonVar_list[3] as String?
+      val text = pigeonVar_list[4] as String?
+      return BloodPressureClassificationMessage(color, label, message, localizedLabel, text)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      color,
+      label,
+      message,
+      localizedLabel,
+      text,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as BloodPressureClassificationMessage
+    return MessagesPigeonUtils.deepEquals(this.color, other.color) && MessagesPigeonUtils.deepEquals(this.label, other.label) && MessagesPigeonUtils.deepEquals(this.message, other.message) && MessagesPigeonUtils.deepEquals(this.localizedLabel, other.localizedLabel) && MessagesPigeonUtils.deepEquals(this.text, other.text)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.color)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.label)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.message)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.localizedLabel)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.text)
+    return result
+  }
+  override fun toString(): String {
+    return "BloodPressureClassificationMessage(color=$color, label=$label, message=$message, localizedLabel=$localizedLabel, text=$text)"
   }
 }
 
@@ -864,6 +1002,7 @@ data class CardioResultMessage (
   val heartRate: Long? = null,
   val heartRateConfidence: String? = null,
   val bloodPressure: BloodPressureMessage? = null,
+  val bloodPressureClassification: BloodPressureClassificationMessage? = null,
   val spo2: Long? = null,
   val hrv: Long? = null,
   val respiratoryRate: Long? = null,
@@ -880,13 +1019,14 @@ data class CardioResultMessage (
       val heartRate = pigeonVar_list[2] as Long?
       val heartRateConfidence = pigeonVar_list[3] as String?
       val bloodPressure = pigeonVar_list[4] as BloodPressureMessage?
-      val spo2 = pigeonVar_list[5] as Long?
-      val hrv = pigeonVar_list[6] as Long?
-      val respiratoryRate = pigeonVar_list[7] as Long?
-      val appUserId = pigeonVar_list[8] as String?
-      val elapsedSeconds = pigeonVar_list[9] as Double?
-      val rawJson = pigeonVar_list[10] as String
-      return CardioResultMessage(testId, createdAtMillis, heartRate, heartRateConfidence, bloodPressure, spo2, hrv, respiratoryRate, appUserId, elapsedSeconds, rawJson)
+      val bloodPressureClassification = pigeonVar_list[5] as BloodPressureClassificationMessage?
+      val spo2 = pigeonVar_list[6] as Long?
+      val hrv = pigeonVar_list[7] as Long?
+      val respiratoryRate = pigeonVar_list[8] as Long?
+      val appUserId = pigeonVar_list[9] as String?
+      val elapsedSeconds = pigeonVar_list[10] as Double?
+      val rawJson = pigeonVar_list[11] as String
+      return CardioResultMessage(testId, createdAtMillis, heartRate, heartRateConfidence, bloodPressure, bloodPressureClassification, spo2, hrv, respiratoryRate, appUserId, elapsedSeconds, rawJson)
     }
   }
   fun toList(): List<Any?> {
@@ -896,6 +1036,7 @@ data class CardioResultMessage (
       heartRate,
       heartRateConfidence,
       bloodPressure,
+      bloodPressureClassification,
       spo2,
       hrv,
       respiratoryRate,
@@ -912,7 +1053,7 @@ data class CardioResultMessage (
       return true
     }
     val other = other as CardioResultMessage
-    return MessagesPigeonUtils.deepEquals(this.testId, other.testId) && MessagesPigeonUtils.deepEquals(this.createdAtMillis, other.createdAtMillis) && MessagesPigeonUtils.deepEquals(this.heartRate, other.heartRate) && MessagesPigeonUtils.deepEquals(this.heartRateConfidence, other.heartRateConfidence) && MessagesPigeonUtils.deepEquals(this.bloodPressure, other.bloodPressure) && MessagesPigeonUtils.deepEquals(this.spo2, other.spo2) && MessagesPigeonUtils.deepEquals(this.hrv, other.hrv) && MessagesPigeonUtils.deepEquals(this.respiratoryRate, other.respiratoryRate) && MessagesPigeonUtils.deepEquals(this.appUserId, other.appUserId) && MessagesPigeonUtils.deepEquals(this.elapsedSeconds, other.elapsedSeconds) && MessagesPigeonUtils.deepEquals(this.rawJson, other.rawJson)
+    return MessagesPigeonUtils.deepEquals(this.testId, other.testId) && MessagesPigeonUtils.deepEquals(this.createdAtMillis, other.createdAtMillis) && MessagesPigeonUtils.deepEquals(this.heartRate, other.heartRate) && MessagesPigeonUtils.deepEquals(this.heartRateConfidence, other.heartRateConfidence) && MessagesPigeonUtils.deepEquals(this.bloodPressure, other.bloodPressure) && MessagesPigeonUtils.deepEquals(this.bloodPressureClassification, other.bloodPressureClassification) && MessagesPigeonUtils.deepEquals(this.spo2, other.spo2) && MessagesPigeonUtils.deepEquals(this.hrv, other.hrv) && MessagesPigeonUtils.deepEquals(this.respiratoryRate, other.respiratoryRate) && MessagesPigeonUtils.deepEquals(this.appUserId, other.appUserId) && MessagesPigeonUtils.deepEquals(this.elapsedSeconds, other.elapsedSeconds) && MessagesPigeonUtils.deepEquals(this.rawJson, other.rawJson)
   }
 
   override fun hashCode(): Int {
@@ -922,6 +1063,7 @@ data class CardioResultMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.heartRate)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.heartRateConfidence)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.bloodPressure)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.bloodPressureClassification)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.spo2)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.hrv)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.respiratoryRate)
@@ -931,7 +1073,7 @@ data class CardioResultMessage (
     return result
   }
   override fun toString(): String {
-    return "CardioResultMessage(testId=$testId, createdAtMillis=$createdAtMillis, heartRate=$heartRate, heartRateConfidence=$heartRateConfidence, bloodPressure=$bloodPressure, spo2=$spo2, hrv=$hrv, respiratoryRate=$respiratoryRate, appUserId=$appUserId, elapsedSeconds=$elapsedSeconds, rawJson=$rawJson)"
+    return "CardioResultMessage(testId=$testId, createdAtMillis=$createdAtMillis, heartRate=$heartRate, heartRateConfidence=$heartRateConfidence, bloodPressure=$bloodPressure, bloodPressureClassification=$bloodPressureClassification, spo2=$spo2, hrv=$hrv, respiratoryRate=$respiratoryRate, appUserId=$appUserId, elapsedSeconds=$elapsedSeconds, rawJson=$rawJson)"
   }
 }
 
@@ -1063,6 +1205,168 @@ data class CardioTestStatusMessage (
     return "CardioTestStatusMessage(step=$step, failure=$failure)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class CardioPatientStatusMessage (
+  val appUserId: String,
+  /** "YYYY-MM-DD" (Gregorian); null: not given yet. */
+  val dateOfBirth: String? = null,
+  val sexAtBirth: CardioSexAtBirthMessage? = null,
+  val isCalibrated: Boolean,
+  val isExpired: Boolean,
+  /** Milliseconds since the epoch, UTC. */
+  val calibratedAtMillis: Long? = null,
+  val validUntilMillis: Long? = null,
+  val readings: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CardioPatientStatusMessage {
+      val appUserId = pigeonVar_list[0] as String
+      val dateOfBirth = pigeonVar_list[1] as String?
+      val sexAtBirth = pigeonVar_list[2] as CardioSexAtBirthMessage?
+      val isCalibrated = pigeonVar_list[3] as Boolean
+      val isExpired = pigeonVar_list[4] as Boolean
+      val calibratedAtMillis = pigeonVar_list[5] as Long?
+      val validUntilMillis = pigeonVar_list[6] as Long?
+      val readings = pigeonVar_list[7] as Long
+      return CardioPatientStatusMessage(appUserId, dateOfBirth, sexAtBirth, isCalibrated, isExpired, calibratedAtMillis, validUntilMillis, readings)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      appUserId,
+      dateOfBirth,
+      sexAtBirth,
+      isCalibrated,
+      isExpired,
+      calibratedAtMillis,
+      validUntilMillis,
+      readings,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CardioPatientStatusMessage
+    return MessagesPigeonUtils.deepEquals(this.appUserId, other.appUserId) && MessagesPigeonUtils.deepEquals(this.dateOfBirth, other.dateOfBirth) && MessagesPigeonUtils.deepEquals(this.sexAtBirth, other.sexAtBirth) && MessagesPigeonUtils.deepEquals(this.isCalibrated, other.isCalibrated) && MessagesPigeonUtils.deepEquals(this.isExpired, other.isExpired) && MessagesPigeonUtils.deepEquals(this.calibratedAtMillis, other.calibratedAtMillis) && MessagesPigeonUtils.deepEquals(this.validUntilMillis, other.validUntilMillis) && MessagesPigeonUtils.deepEquals(this.readings, other.readings)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.appUserId)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.dateOfBirth)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.sexAtBirth)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.isCalibrated)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.isExpired)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.calibratedAtMillis)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.validUntilMillis)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.readings)
+    return result
+  }
+  override fun toString(): String {
+    return "CardioPatientStatusMessage(appUserId=$appUserId, dateOfBirth=$dateOfBirth, sexAtBirth=$sexAtBirth, isCalibrated=$isCalibrated, isExpired=$isExpired, calibratedAtMillis=$calibratedAtMillis, validUntilMillis=$validUntilMillis, readings=$readings)"
+  }
+}
+
+/**
+ * Exactly one of the two is set.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class CardioPatientStatusOutcomeMessage (
+  val patient: CardioPatientStatusMessage? = null,
+  val error: CardioErrorMessage? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CardioPatientStatusOutcomeMessage {
+      val patient = pigeonVar_list[0] as CardioPatientStatusMessage?
+      val error = pigeonVar_list[1] as CardioErrorMessage?
+      return CardioPatientStatusOutcomeMessage(patient, error)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      patient,
+      error,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CardioPatientStatusOutcomeMessage
+    return MessagesPigeonUtils.deepEquals(this.patient, other.patient) && MessagesPigeonUtils.deepEquals(this.error, other.error)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.patient)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.error)
+    return result
+  }
+  override fun toString(): String {
+    return "CardioPatientStatusOutcomeMessage(patient=$patient, error=$error)"
+  }
+}
+
+/**
+ * Calibrated: [patient] is set, and [test] when the user chose Start test on "Calibration
+ * Complete!". Not calibrated: only [failure] is set.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class CardioCalibrationOutcomeMessage (
+  val patient: CardioPatientStatusMessage? = null,
+  val test: CardioTestOutcomeMessage? = null,
+  val failure: CardioScanFailureMessage? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CardioCalibrationOutcomeMessage {
+      val patient = pigeonVar_list[0] as CardioPatientStatusMessage?
+      val test = pigeonVar_list[1] as CardioTestOutcomeMessage?
+      val failure = pigeonVar_list[2] as CardioScanFailureMessage?
+      return CardioCalibrationOutcomeMessage(patient, test, failure)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      patient,
+      test,
+      failure,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CardioCalibrationOutcomeMessage
+    return MessagesPigeonUtils.deepEquals(this.patient, other.patient) && MessagesPigeonUtils.deepEquals(this.test, other.test) && MessagesPigeonUtils.deepEquals(this.failure, other.failure)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.patient)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.test)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.failure)
+    return result
+  }
+  override fun toString(): String {
+    return "CardioCalibrationOutcomeMessage(patient=$patient, test=$test, failure=$failure)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1093,82 +1397,117 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       134.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          CardioScanFailureKindMessage.ofRaw(it.toInt())
+          BloodPressureColorMessage.ofRaw(it.toInt())
         }
       }
       135.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          CardioTestStepMessage.ofRaw(it.toInt())
+          CardioScanFailureKindMessage.ofRaw(it.toInt())
         }
       }
       136.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          EnvironmentMessage.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          CardioTestStepMessage.ofRaw(it.toInt())
         }
       }
       137.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          InitializeRequest.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          CardioSexAtBirthMessage.ofRaw(it.toInt())
         }
       }
       138.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CardioErrorMessage.fromList(it)
+          EnvironmentMessage.fromList(it)
         }
       }
       139.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AvailabilityMessage.fromList(it)
+          InitializeRequest.fromList(it)
         }
       }
       140.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CardioPaletteMessage.fromList(it)
+          CardioErrorMessage.fromList(it)
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CardioStyleMessage.fromList(it)
+          AvailabilityMessage.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          InstructionItemMessage.fromList(it)
+          CardioPaletteMessage.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          InstructionTranslationMessage.fromList(it)
+          CardioStyleMessage.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CardioTestOptionsMessage.fromList(it)
+          InstructionItemMessage.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BloodPressureMessage.fromList(it)
+          InstructionTranslationMessage.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CardioResultMessage.fromList(it)
+          CardioTestOptionsMessage.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CardioScanFailureMessage.fromList(it)
+          BloodPressureMessage.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CardioTestOutcomeMessage.fromList(it)
+          BloodPressureCalibrationMessage.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          BloodPressureClassificationMessage.fromList(it)
+        }
+      }
+      150.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CardioResultMessage.fromList(it)
+        }
+      }
+      151.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CardioScanFailureMessage.fromList(it)
+        }
+      }
+      152.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CardioTestOutcomeMessage.fromList(it)
+        }
+      }
+      153.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           CardioTestStatusMessage.fromList(it)
+        }
+      }
+      154.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CardioPatientStatusMessage.fromList(it)
+        }
+      }
+      155.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CardioPatientStatusOutcomeMessage.fromList(it)
+        }
+      }
+      156.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CardioCalibrationOutcomeMessage.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -1196,68 +1535,96 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(133)
         writeValue(stream, value.raw.toLong())
       }
-      is CardioScanFailureKindMessage -> {
+      is BloodPressureColorMessage -> {
         stream.write(134)
         writeValue(stream, value.raw.toLong())
       }
-      is CardioTestStepMessage -> {
+      is CardioScanFailureKindMessage -> {
         stream.write(135)
         writeValue(stream, value.raw.toLong())
       }
-      is EnvironmentMessage -> {
+      is CardioTestStepMessage -> {
         stream.write(136)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is InitializeRequest -> {
+      is CardioSexAtBirthMessage -> {
         stream.write(137)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is CardioErrorMessage -> {
+      is EnvironmentMessage -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is AvailabilityMessage -> {
+      is InitializeRequest -> {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is CardioPaletteMessage -> {
+      is CardioErrorMessage -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is CardioStyleMessage -> {
+      is AvailabilityMessage -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is InstructionItemMessage -> {
+      is CardioPaletteMessage -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is InstructionTranslationMessage -> {
+      is CardioStyleMessage -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is CardioTestOptionsMessage -> {
+      is InstructionItemMessage -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is BloodPressureMessage -> {
+      is InstructionTranslationMessage -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is CardioResultMessage -> {
+      is CardioTestOptionsMessage -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is CardioScanFailureMessage -> {
+      is BloodPressureMessage -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is CardioTestOutcomeMessage -> {
+      is BloodPressureCalibrationMessage -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is CardioTestStatusMessage -> {
+      is BloodPressureClassificationMessage -> {
         stream.write(149)
+        writeValue(stream, value.toList())
+      }
+      is CardioResultMessage -> {
+        stream.write(150)
+        writeValue(stream, value.toList())
+      }
+      is CardioScanFailureMessage -> {
+        stream.write(151)
+        writeValue(stream, value.toList())
+      }
+      is CardioTestOutcomeMessage -> {
+        stream.write(152)
+        writeValue(stream, value.toList())
+      }
+      is CardioTestStatusMessage -> {
+        stream.write(153)
+        writeValue(stream, value.toList())
+      }
+      is CardioPatientStatusMessage -> {
+        stream.write(154)
+        writeValue(stream, value.toList())
+      }
+      is CardioPatientStatusOutcomeMessage -> {
+        stream.write(155)
+        writeValue(stream, value.toList())
+      }
+      is CardioCalibrationOutcomeMessage -> {
+        stream.write(156)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1280,6 +1647,19 @@ interface ISelfieCardioHostApi {
   fun isInstructionPageDismissedByUser(): Boolean
   /** Shows the instructions page again from the next test on. */
   fun resetInstructionPageDontShowAgain()
+  /** The session patient's (appUserId) profile and calibration. */
+  suspend fun patientStatus(): CardioPatientStatusOutcomeMessage
+  /**
+   * Opens the native calibration flow and answers when it closes — calibrated (and the test, when
+   * started from it) or the failure. Fails with "test-in-progress" while a test or calibration is
+   * open. Test statuses come through onTestStatus.
+   */
+  suspend fun startCalibration(options: CardioTestOptionsMessage): CardioCalibrationOutcomeMessage
+  /**
+   * Opens the native appointment scan (status → calibrated scan, or the questions first) and
+   * answers when it closes. Fails with "test-in-progress" while another flow is open.
+   */
+  suspend fun startAppointmentScan(options: CardioTestOptionsMessage): CardioTestOutcomeMessage
 
   companion object {
     /** The codec used by ISelfieCardioHostApi. */
@@ -1387,6 +1767,61 @@ interface ISelfieCardioHostApi {
               MessagesPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.patientStatus$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.patientStatus())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.startCalibration$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val optionsArg = args[0] as CardioTestOptionsMessage
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.startCalibration(optionsArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.startAppointmentScan$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val optionsArg = args[0] as CardioTestOptionsMessage
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.startAppointmentScan(optionsArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
           }
         } else {
           channel.setMessageHandler(null)

@@ -39,7 +39,7 @@ dependencies:
   iselfie_sdk:
     git:
       url: https://github.com/AiZtech-Labs/ISelfieSDK-Flutter
-      ref: 1.0.0-rc.2
+      ref: 1.1.0-rc.1
 ```
 
 The plugin brings the matching native SDKs on its own: `ISelfieSDK` through Swift Package Manager
@@ -115,8 +115,13 @@ switch (outcome) {
   case CardioTestCompleted(:final result):
     // Every metric is nullable: your plan decides which ones you receive.
     debugPrint('HR ${result.heartRate}, SpO2 ${result.spo2}');
+  case CardioTestFailed(failure: UnavailableFailure(:final error))
+      when error.code == CardioErrorCode.invalidAccessToken:
+    // The token expired (e.g. the screen stayed open over an hour). Nothing was shown to the
+    // user: get a new token from your backend, call initialize again, then start the test again.
+    break;
   case CardioTestFailed(failure: UnavailableFailure(:final error)):
-    // The plan or the token doesn't allow a test. Nothing was shown to the user.
+    // The plan doesn't allow a test. Nothing was shown to the user.
     debugPrint('Not available: ${error.code}');
   case CardioTestFailed(failure: CancelledFailure()):
     // The user closed the test.

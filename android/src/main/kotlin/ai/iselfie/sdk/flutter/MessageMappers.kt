@@ -4,10 +4,13 @@ import ai.iselfie.sdk.cardio.CardioError
 import ai.iselfie.sdk.cardio.CardioInstructionContent
 import ai.iselfie.sdk.cardio.CardioInstructionPage
 import ai.iselfie.sdk.cardio.CardioLanguage
+import ai.iselfie.sdk.cardio.CardioPatientStatus
 import ai.iselfie.sdk.cardio.CardioResult
 import ai.iselfie.sdk.cardio.CardioScanFailure
+import ai.iselfie.sdk.cardio.CardioSexAtBirth
 import ai.iselfie.sdk.cardio.CardioStyle
 import ai.iselfie.sdk.cardio.CardioTestOptions
+import ai.iselfie.sdk.cardio.CardioTestOutcome
 import ai.iselfie.sdk.cardio.CardioTestStatus
 import ai.iselfie.sdk.cardio.ISelfieCameraCardioView
 import ai.iselfie.sdk.cardio.ISelfieCardio
@@ -123,7 +126,15 @@ internal fun CardioTestOptionsMessage.toNative(): CardioTestOptions {
 
 // region Native → Dart
 
-internal fun CardioError.toMessage() = CardioErrorMessage(code = code?.value, message = message)
+internal fun CardioError.toMessage() = CardioErrorMessage(code = code?.value, message = message, serverCode = serverCode)
+
+internal fun CardioResult.BloodPressureClassification.Color.toMessage() = when (this) {
+  CardioResult.BloodPressureClassification.Color.GREEN -> BloodPressureColorMessage.GREEN
+  CardioResult.BloodPressureClassification.Color.YELLOW -> BloodPressureColorMessage.YELLOW
+  CardioResult.BloodPressureClassification.Color.AMBER -> BloodPressureColorMessage.AMBER
+  CardioResult.BloodPressureClassification.Color.RED -> BloodPressureColorMessage.RED
+  CardioResult.BloodPressureClassification.Color.GRAY -> BloodPressureColorMessage.GRAY
+}
 
 internal fun ISelfieCardio.Availability.toMessage() =
   AvailabilityMessage(isAvailable = isAvailable, error = error?.toMessage())
@@ -134,7 +145,27 @@ internal fun CardioResult.toMessage() = CardioResultMessage(
   heartRate = heartRate?.toLong(),
   heartRateConfidence = heartRateConfidence,
   bloodPressure = bloodPressure?.let {
-    BloodPressureMessage(systolic = it.systolic.toLong(), diastolic = it.diastolic.toLong(), label = it.label)
+    BloodPressureMessage(
+      systolic = it.systolic.toLong(),
+      diastolic = it.diastolic.toLong(),
+      label = it.label,
+      calibration = it.calibration?.let { calibration ->
+        BloodPressureCalibrationMessage(
+          calibratedAtMillis = calibration.calibratedAt?.time,
+          validUntilMillis = calibration.validUntil?.time,
+          isExpired = calibration.isExpired,
+        )
+      },
+    )
+  },
+  bloodPressureClassification = bloodPressureClassification?.let {
+    BloodPressureClassificationMessage(
+      color = it.color.toMessage(),
+      label = it.label,
+      message = it.message,
+      localizedLabel = it.localizedLabel,
+      text = it.text,
+    )
   },
   spo2 = spo2?.toLong(),
   hrv = hrv?.toLong(),
@@ -165,6 +196,27 @@ internal fun CardioTestStatus.toMessage(): CardioTestStatusMessage = when (this)
   CardioTestStatus.Completed -> CardioTestStatusMessage(CardioTestStepMessage.COMPLETED)
   is CardioTestStatus.Failed -> CardioTestStatusMessage(CardioTestStepMessage.FAILED, failure.toMessage())
   CardioTestStatus.Cancelled -> CardioTestStatusMessage(CardioTestStepMessage.CANCELLED)
+}
+
+internal fun CardioPatientStatus.toMessage() = CardioPatientStatusMessage(
+  appUserId = appUserId,
+  // CardioCalendarDay.toString() is the API's "YYYY-MM-DD".
+  dateOfBirth = dateOfBirth?.toString(),
+  sexAtBirth = when (sexAtBirth) {
+    CardioSexAtBirth.MALE -> CardioSexAtBirthMessage.MALE
+    CardioSexAtBirth.FEMALE -> CardioSexAtBirthMessage.FEMALE
+    null -> null
+  },
+  isCalibrated = calibration.isCalibrated,
+  isExpired = calibration.isExpired,
+  calibratedAtMillis = calibration.calibratedAt?.time,
+  validUntilMillis = calibration.validUntil?.time,
+  readings = calibration.readings.toLong(),
+)
+
+internal fun CardioTestOutcome.toMessage(): CardioTestOutcomeMessage = when (this) {
+  is CardioTestOutcome.Completed -> CardioTestOutcomeMessage(result = result.toMessage())
+  is CardioTestOutcome.Failed -> CardioTestOutcomeMessage(failure = failure.toMessage())
 }
 
 // endregion

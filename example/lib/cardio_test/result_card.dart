@@ -11,7 +11,7 @@ class ResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <(String, String)>[
       ('Heart rate', _format(result.heartRate, 'bpm')),
-      ('Blood pressure', result.bloodPressure?.toString() ?? '—'),
+      ('Blood pressure', _bloodPressure(result)),
       ('SpO2', _format(result.spo2, '%')),
       ('HRV', _format(result.hrv, 'ms')),
       ('Respiratory rate', _format(result.respiratoryRate, 'brpm')),
@@ -40,4 +40,16 @@ class ResultCard extends StatelessWidget {
   }
 
   static String _format(int? value, String unit) => value == null ? '—' : '$value $unit';
+
+  /// Appointment scan: the classification, or the numbers with their calibration state.
+  static String _bloodPressure(CardioResult result) {
+    if (result.bloodPressureClassification case final classification?) return classification.toString();
+    final bloodPressure = result.bloodPressure;
+    if (bloodPressure == null) return '—';
+    return switch (bloodPressure.calibration) {
+      null => bloodPressure.toString(),
+      CardioBloodPressureCalibration(isExpired: true) => '$bloodPressure (calibrated, expired)',
+      _ => '$bloodPressure (calibrated)',
+    };
+  }
 }

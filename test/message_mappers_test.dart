@@ -230,6 +230,57 @@ void main() {
       expect(result.spo2, isNull);
     });
 
+    test('an appointment scan carries its classification or its calibration', () {
+      final classified = CardioResultMessage(
+        bloodPressureClassification: BloodPressureClassificationMessage(
+          color: BloodPressureColorMessage.amber,
+          label: 'Elevated',
+          message: 'amber_monitor',
+          localizedLabel: 'Elevada',
+          text: 'Tu presión arterial puede estar elevada.',
+        ),
+        rawJson: '{}',
+      ).toModel();
+      expect(
+        classified.bloodPressureClassification,
+        const CardioBloodPressureClassification(
+          color: CardioBloodPressureColor.amber,
+          label: 'Elevated',
+          message: 'amber_monitor',
+          localizedLabel: 'Elevada',
+          text: 'Tu presión arterial puede estar elevada.',
+        ),
+      );
+      final gray = CardioResultMessage(
+        bloodPressureClassification: BloodPressureClassificationMessage(
+          color: BloodPressureColorMessage.gray,
+          label: 'Indeterminate',
+        ),
+        rawJson: '{}',
+      ).toModel();
+      expect(gray.bloodPressureClassification?.color, CardioBloodPressureColor.gray);
+      expect(gray.bloodPressureClassification?.message, isNull);
+      expect(gray.bloodPressureClassification?.text, isNull);
+      expect(classified.bloodPressure, isNull);
+
+      final calibrated = CardioResultMessage(
+        bloodPressure: BloodPressureMessage(
+          systolic: 128,
+          diastolic: 82,
+          calibration: BloodPressureCalibrationMessage(validUntilMillis: 0, isExpired: true),
+        ),
+        rawJson: '{}',
+      ).toModel();
+      expect(calibrated.bloodPressure?.calibration?.isExpired, isTrue);
+      expect(calibrated.bloodPressure?.calibration?.validUntil, DateTime.utc(1970));
+    });
+
+    test('the API code of an error travels with it', () {
+      final error = CardioErrorMessage(message: 'disagree', serverCode: 'BP_REPEAT_TEST').toModel();
+      expect(error.serverCode, 'BP_REPEAT_TEST');
+      expect(error.code, isNull);
+    });
+
     test('each failure kind becomes its type, with the error where there is one', () {
       CardioScanFailure failure(CardioScanFailureKindMessage kind, [CardioErrorMessage? error]) =>
           (CardioTestOutcomeMessage(
@@ -295,6 +346,69 @@ void main() {
       expect(unknown.code, isNull);
       expect(unknown.message, 'new');
       expect(missing.code, isNull);
+    });
+  });
+
+  group('calibration', () {
+    CardioPatientStatusMessage patient({String? dateOfBirth}) => CardioPatientStatusMessage(
+      appUserId: 'patient-42',
+      dateOfBirth: dateOfBirth,
+      sexAtBirth: CardioSexAtBirthMessage.female,
+      isCalibrated: true,
+      isExpired: false,
+      calibratedAtMillis: 1796655600000,
+      validUntilMillis: 1804431600000,
+      readings: 2,
+    );
+
+    test('the patient status keeps the day of birth and UTC dates', () {
+      final model = patient(dateOfBirth: '1980-05-17').toModel();
+
+      expect(model.appUserId, 'patient-42');
+      expect(model.dateOfBirth, DateTime.utc(1980, 5, 17));
+      expect(model.sexAtBirth, CardioSexAtBirth.female);
+      expect(model.calibration.isCalibrated, isTrue);
+      expect(model.calibration.validUntil, DateTime.fromMillisecondsSinceEpoch(1804431600000, isUtc: true));
+      expect(model.calibration.readings, 2);
+    });
+
+    test('a missing or malformed date of birth is null', () {
+      expect(patient().toModel().dateOfBirth, isNull);
+      expect(patient(dateOfBirth: '17/05/1980').toModel().dateOfBirth, isNull);
+    });
+
+    test('calibrated, with or without the test started from it', () {
+      final closed = CardioCalibrationOutcomeMessage(patient: patient()).toModel();
+      final tested = CardioCalibrationOutcomeMessage(
+        patient: patient(),
+        test: CardioTestOutcomeMessage(
+          failure: CardioScanFailureMessage(kind: CardioScanFailureKindMessage.cancelled),
+        ),
+      ).toModel();
+
+      expect(closed, isA<CardioCalibrationCompleted>().having((c) => c.test, 'test', isNull));
+      expect(
+        tested,
+        isA<CardioCalibrationCompleted>().having(
+          (c) => c.test,
+          'test',
+          isA<CardioTestFailed>().having((f) => f.failure, 'failure', isA<CancelledFailure>()),
+        ),
+      );
+    });
+
+    test('not calibrated carries the failure', () {
+      final model = CardioCalibrationOutcomeMessage(
+        failure: CardioScanFailureMessage(
+          kind: CardioScanFailureKindMessage.unavailable,
+          error: CardioErrorMessage(message: 'no appUserId'),
+        ),
+      ).toModel();
+
+      expect(
+        model,
+        isA<CardioCalibrationFailed>().having((f) => f.failure, 'failure', isA<UnavailableFailure>()),
+      );
     });
   });
 }

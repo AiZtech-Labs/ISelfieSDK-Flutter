@@ -62,6 +62,12 @@ class _ExampleAppState extends State<ExampleApp> {
       title: 'iSelfie SDK Flutter example',
       theme: ThemeData(colorSchemeSeed: Colors.deepPurple),
       darkTheme: ThemeData(colorSchemeSeed: Colors.deepPurple, brightness: Brightness.dark),
+      // A tap outside a text field closes the keyboard (Flutter keeps it open on phones).
+      builder: (context, child) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: child,
+      ),
       home: _isLoading
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : credentials == null

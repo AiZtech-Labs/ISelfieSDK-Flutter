@@ -37,3 +37,5 @@ migrate_working_dir/
 
 # Example app test credentials (example/config/example.json.template) — never commit.
 /example/config/example.json
+# Widget Preview related
+.widget_preview/

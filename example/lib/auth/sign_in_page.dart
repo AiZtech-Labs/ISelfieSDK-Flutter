@@ -72,6 +72,7 @@ class _SignInPageState extends State<SignInPage> {
         child: Form(
           key: _formKey,
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(24),
             children: [
               Text(

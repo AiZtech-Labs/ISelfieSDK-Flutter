@@ -181,7 +181,7 @@ extension CardioTestOptionsMessage {
 
 extension CardioError {
   func toMessage() -> CardioErrorMessage {
-    CardioErrorMessage(code: code?.rawValue, message: message)
+    CardioErrorMessage(code: code?.rawValue, message: message, serverCode: serverCode)
   }
 }
 
@@ -199,7 +199,24 @@ extension CardioResult {
       heartRate: heartRate.map(Int64.init),
       heartRateConfidence: heartRateConfidence,
       bloodPressure: bloodPressure.map {
-        BloodPressureMessage(systolic: Int64($0.systolic), diastolic: Int64($0.diastolic), label: $0.label)
+        BloodPressureMessage(
+          systolic: Int64($0.systolic),
+          diastolic: Int64($0.diastolic),
+          label: $0.label,
+          calibration: $0.calibration.map {
+            BloodPressureCalibrationMessage(
+              calibratedAtMillis: $0.calibratedAt.map(CardioPatientStatus.millis),
+              validUntilMillis: $0.validUntil.map(CardioPatientStatus.millis),
+              isExpired: $0.isExpired
+            )
+          }
+        )
+      },
+      bloodPressureClassification: bloodPressureClassification.map {
+        BloodPressureClassificationMessage(
+          color: $0.color.toMessage(), label: $0.label, message: $0.message,
+          localizedLabel: $0.localizedLabel, text: $0.text
+        )
       },
       spo2: spo2.map(Int64.init),
       hrv: hrv.map(Int64.init),
@@ -229,6 +246,50 @@ extension CardioScanFailure {
     case .interrupted: return CardioScanFailureMessage(kind: .interrupted)
     case .cameraPermissionDenied: return CardioScanFailureMessage(kind: .cameraPermissionDenied)
     case .cancelled: return CardioScanFailureMessage(kind: .cancelled)
+    }
+  }
+}
+
+extension CardioPatientStatus {
+  func toMessage() -> CardioPatientStatusMessage {
+    CardioPatientStatusMessage(
+      appUserId: appUserId,
+      dateOfBirth: dateOfBirth.flatMap { day in
+        guard let year = day.year, let month = day.month, let date = day.day else { return nil }
+        return String(format: "%04d-%02d-%02d", locale: Locale(identifier: "en_US_POSIX"), year, month, date)
+      },
+      sexAtBirth: sexAtBirth.map { $0 == .male ? .male : .female },
+      isCalibrated: calibration.isCalibrated,
+      isExpired: calibration.isExpired,
+      calibratedAtMillis: calibration.calibratedAt.map(Self.millis),
+      validUntilMillis: calibration.validUntil.map(Self.millis),
+      readings: Int64(calibration.readings)
+    )
+  }
+
+  static func millis(_ date: Date) -> Int64 {
+    Int64((date.timeIntervalSince1970 * 1000).rounded())
+  }
+}
+
+
+extension CardioResult.BloodPressureClassification.Color {
+  func toMessage() -> BloodPressureColorMessage {
+    switch self {
+    case .green: return .green
+    case .yellow: return .yellow
+    case .amber: return .amber
+    case .red: return .red
+    case .gray: return .gray
+    }
+  }
+}
+
+extension CardioTestOutcome {
+  func toMessage() -> CardioTestOutcomeMessage {
+    switch self {
+    case .completed(let result): return CardioTestOutcomeMessage(result: result.toMessage())
+    case .failed(let failure): return CardioTestOutcomeMessage(failure: failure.toMessage())
     }
   }
 }

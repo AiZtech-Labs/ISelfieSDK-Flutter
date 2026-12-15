@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-  List<Object?>? replyList,
-  String channelName, {
-  required bool isNullValid,
+    List<Object?>? replyList,
+    String channelName, {
+    required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -34,6 +34,7 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
+
 List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
   if (empty) {
     return <Object?>[];
@@ -43,7 +44,6 @@ List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty
   }
   return <Object?>[error.code, error.message, error.details];
 }
-
 bool _deepEquals(Object? a, Object? b) {
   if (identical(a, b)) {
     return true;
@@ -56,7 +56,8 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed.every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
+        a.indexed
+            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -105,16 +106,44 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
+
 /// Which iSelfie backend the native SDK talks to.
-enum EnvironmentKindMessage { production, development, custom }
+enum EnvironmentKindMessage {
+  production,
+  development,
+  custom;
+}
 
-enum EntitlementSourceMessage { auto, rbac, legacy }
+enum EntitlementSourceMessage {
+  auto,
+  rbac,
+  legacy;
+}
 
-enum LogLevelMessage { off, basic, verbose }
+enum LogLevelMessage {
+  off,
+  basic,
+  verbose;
+}
 
-enum CardioLanguageMessage { english, spanish, arabic }
+enum CardioLanguageMessage {
+  english,
+  spanish,
+  arabic;
+}
 
-enum ProgressBarPositionMessage { top, bottom }
+enum ProgressBarPositionMessage {
+  top,
+  bottom;
+}
+
+enum BloodPressureColorMessage {
+  green,
+  yellow,
+  amber,
+  red,
+  gray;
+}
 
 enum CardioScanFailureKindMessage {
   unavailable,
@@ -122,7 +151,7 @@ enum CardioScanFailureKindMessage {
   tooManyInvalidFrames,
   interrupted,
   cameraPermissionDenied,
-  cancelled,
+  cancelled;
 }
 
 enum CardioTestStepMessage {
@@ -132,11 +161,19 @@ enum CardioTestStepMessage {
   processing,
   completed,
   failed,
-  cancelled,
+  cancelled;
+}
+
+enum CardioSexAtBirthMessage {
+  male,
+  female;
 }
 
 class EnvironmentMessage {
-  EnvironmentMessage({required this.kind, this.customUrl});
+  EnvironmentMessage({
+    required this.kind,
+    this.customUrl,
+  });
 
   EnvironmentKindMessage kind;
 
@@ -144,12 +181,14 @@ class EnvironmentMessage {
   String? customUrl;
 
   List<Object?> _toList() {
-    return <Object?>[kind, customUrl];
+    return <Object?>[
+      kind,
+      customUrl,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static EnvironmentMessage decode(Object result) {
     result as List<Object?>;
@@ -202,12 +241,17 @@ class InitializeRequest {
   EntitlementSourceMessage entitlementSource;
 
   List<Object?> _toList() {
-    return <Object?>[accessToken, organizationId, appUserId, environment, entitlementSource];
+    return <Object?>[
+      accessToken,
+      organizationId,
+      appUserId,
+      environment,
+      entitlementSource,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InitializeRequest decode(Object result) {
     result as List<Object?>;
@@ -229,11 +273,7 @@ class InitializeRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(accessToken, other.accessToken) &&
-        _deepEquals(organizationId, other.organizationId) &&
-        _deepEquals(appUserId, other.appUserId) &&
-        _deepEquals(environment, other.environment) &&
-        _deepEquals(entitlementSource, other.entitlementSource);
+    return _deepEquals(accessToken, other.accessToken) && _deepEquals(organizationId, other.organizationId) && _deepEquals(appUserId, other.appUserId) && _deepEquals(environment, other.environment) && _deepEquals(entitlementSource, other.entitlementSource);
   }
 
   @override
@@ -247,24 +287,38 @@ class InitializeRequest {
 }
 
 class CardioErrorMessage {
-  CardioErrorMessage({this.code, required this.message});
+  CardioErrorMessage({
+    this.code,
+    required this.message,
+    this.serverCode,
+  });
 
   /// The web SDK's error code (e.g. "AIZERR002"), or null when the error has none.
   String? code;
 
   String message;
 
+  /// The API's own code when it sent one, e.g. "BP_REPEAT_TEST".
+  String? serverCode;
+
   List<Object?> _toList() {
-    return <Object?>[code, message];
+    return <Object?>[
+      code,
+      message,
+      serverCode,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static CardioErrorMessage decode(Object result) {
     result as List<Object?>;
-    return CardioErrorMessage(code: result[0] as String?, message: result[1]! as String);
+    return CardioErrorMessage(
+      code: result[0] as String?,
+      message: result[1]! as String,
+      serverCode: result[2] as String?,
+    );
   }
 
   @override
@@ -276,7 +330,7 @@ class CardioErrorMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(code, other.code) && _deepEquals(message, other.message);
+    return _deepEquals(code, other.code) && _deepEquals(message, other.message) && _deepEquals(serverCode, other.serverCode);
   }
 
   @override
@@ -285,24 +339,29 @@ class CardioErrorMessage {
 
   @override
   String toString() {
-    return 'CardioErrorMessage(code: $code, message: $message)';
+    return 'CardioErrorMessage(code: $code, message: $message, serverCode: $serverCode)';
   }
 }
 
 class AvailabilityMessage {
-  AvailabilityMessage({required this.isAvailable, this.error});
+  AvailabilityMessage({
+    required this.isAvailable,
+    this.error,
+  });
 
   bool isAvailable;
 
   CardioErrorMessage? error;
 
   List<Object?> _toList() {
-    return <Object?>[isAvailable, error];
+    return <Object?>[
+      isAvailable,
+      error,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AvailabilityMessage decode(Object result) {
     result as List<Object?>;
@@ -381,8 +440,7 @@ class CardioPaletteMessage {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static CardioPaletteMessage decode(Object result) {
     result as List<Object?>;
@@ -408,15 +466,7 @@ class CardioPaletteMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(pageBackgroundColors, other.pageBackgroundColors) &&
-        _deepEquals(cardBackgroundColor, other.cardBackgroundColor) &&
-        _deepEquals(cardHeaderBackgroundColor, other.cardHeaderBackgroundColor) &&
-        _deepEquals(primaryTextColor, other.primaryTextColor) &&
-        _deepEquals(secondaryTextColor, other.secondaryTextColor) &&
-        _deepEquals(buttonColor, other.buttonColor) &&
-        _deepEquals(buttonTextColor, other.buttonTextColor) &&
-        _deepEquals(iconColor, other.iconColor) &&
-        _deepEquals(isDark, other.isDark);
+    return _deepEquals(pageBackgroundColors, other.pageBackgroundColors) && _deepEquals(cardBackgroundColor, other.cardBackgroundColor) && _deepEquals(cardHeaderBackgroundColor, other.cardHeaderBackgroundColor) && _deepEquals(primaryTextColor, other.primaryTextColor) && _deepEquals(secondaryTextColor, other.secondaryTextColor) && _deepEquals(buttonColor, other.buttonColor) && _deepEquals(buttonTextColor, other.buttonTextColor) && _deepEquals(iconColor, other.iconColor) && _deepEquals(isDark, other.isDark);
   }
 
   @override
@@ -430,7 +480,11 @@ class CardioPaletteMessage {
 }
 
 class CardioStyleMessage {
-  CardioStyleMessage({required this.palette, this.darkPalette, this.fontFamily});
+  CardioStyleMessage({
+    required this.palette,
+    this.darkPalette,
+    this.fontFamily,
+  });
 
   CardioPaletteMessage palette;
 
@@ -441,12 +495,15 @@ class CardioStyleMessage {
   String? fontFamily;
 
   List<Object?> _toList() {
-    return <Object?>[palette, darkPalette, fontFamily];
+    return <Object?>[
+      palette,
+      darkPalette,
+      fontFamily,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static CardioStyleMessage decode(Object result) {
     result as List<Object?>;
@@ -466,9 +523,7 @@ class CardioStyleMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(palette, other.palette) &&
-        _deepEquals(darkPalette, other.darkPalette) &&
-        _deepEquals(fontFamily, other.fontFamily);
+    return _deepEquals(palette, other.palette) && _deepEquals(darkPalette, other.darkPalette) && _deepEquals(fontFamily, other.fontFamily);
   }
 
   @override
@@ -482,7 +537,11 @@ class CardioStyleMessage {
 }
 
 class InstructionItemMessage {
-  InstructionItemMessage({required this.title, this.subtitle, this.iconUrl});
+  InstructionItemMessage({
+    required this.title,
+    this.subtitle,
+    this.iconUrl,
+  });
 
   String title;
 
@@ -491,12 +550,15 @@ class InstructionItemMessage {
   String? iconUrl;
 
   List<Object?> _toList() {
-    return <Object?>[title, subtitle, iconUrl];
+    return <Object?>[
+      title,
+      subtitle,
+      iconUrl,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InstructionItemMessage decode(Object result) {
     result as List<Object?>;
@@ -516,9 +578,7 @@ class InstructionItemMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(title, other.title) &&
-        _deepEquals(subtitle, other.subtitle) &&
-        _deepEquals(iconUrl, other.iconUrl);
+    return _deepEquals(title, other.title) && _deepEquals(subtitle, other.subtitle) && _deepEquals(iconUrl, other.iconUrl);
   }
 
   @override
@@ -553,12 +613,17 @@ class InstructionTranslationMessage {
   List<InstructionItemMessage>? items;
 
   List<Object?> _toList() {
-    return <Object?>[language, isRightToLeft, header, html, items];
+    return <Object?>[
+      language,
+      isRightToLeft,
+      header,
+      html,
+      items,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InstructionTranslationMessage decode(Object result) {
     result as List<Object?>;
@@ -580,11 +645,7 @@ class InstructionTranslationMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(language, other.language) &&
-        _deepEquals(isRightToLeft, other.isRightToLeft) &&
-        _deepEquals(header, other.header) &&
-        _deepEquals(html, other.html) &&
-        _deepEquals(items, other.items);
+    return _deepEquals(language, other.language) && _deepEquals(isRightToLeft, other.isRightToLeft) && _deepEquals(header, other.header) && _deepEquals(html, other.html) && _deepEquals(items, other.items);
   }
 
   @override
@@ -677,8 +738,7 @@ class CardioTestOptionsMessage {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static CardioTestOptionsMessage decode(Object result) {
     result as List<Object?>;
@@ -712,23 +772,7 @@ class CardioTestOptionsMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(language, other.language) &&
-        _deepEquals(style, other.style) &&
-        _deepEquals(showLanguageSelector, other.showLanguageSelector) &&
-        _deepEquals(instructionPageHidden, other.instructionPageHidden) &&
-        _deepEquals(instructionPageAllowsDontShowAgain, other.instructionPageAllowsDontShowAgain) &&
-        _deepEquals(instructionContent, other.instructionContent) &&
-        _deepEquals(displayResults, other.displayResults) &&
-        _deepEquals(timeZoneId, other.timeZoneId) &&
-        _deepEquals(enableResultSharing, other.enableResultSharing) &&
-        _deepEquals(disableAudio, other.disableAudio) &&
-        _deepEquals(disableMotionDetection, other.disableMotionDetection) &&
-        _deepEquals(disableLightCheck, other.disableLightCheck) &&
-        _deepEquals(disableDistanceCheck, other.disableDistanceCheck) &&
-        _deepEquals(terminateTestIfConditionPersisted, other.terminateTestIfConditionPersisted) &&
-        _deepEquals(testTerminationTimeOut, other.testTerminationTimeOut) &&
-        _deepEquals(progressBarPosition, other.progressBarPosition) &&
-        _deepEquals(enableMobileCameraSwap, other.enableMobileCameraSwap);
+    return _deepEquals(language, other.language) && _deepEquals(style, other.style) && _deepEquals(showLanguageSelector, other.showLanguageSelector) && _deepEquals(instructionPageHidden, other.instructionPageHidden) && _deepEquals(instructionPageAllowsDontShowAgain, other.instructionPageAllowsDontShowAgain) && _deepEquals(instructionContent, other.instructionContent) && _deepEquals(displayResults, other.displayResults) && _deepEquals(timeZoneId, other.timeZoneId) && _deepEquals(enableResultSharing, other.enableResultSharing) && _deepEquals(disableAudio, other.disableAudio) && _deepEquals(disableMotionDetection, other.disableMotionDetection) && _deepEquals(disableLightCheck, other.disableLightCheck) && _deepEquals(disableDistanceCheck, other.disableDistanceCheck) && _deepEquals(terminateTestIfConditionPersisted, other.terminateTestIfConditionPersisted) && _deepEquals(testTerminationTimeOut, other.testTerminationTimeOut) && _deepEquals(progressBarPosition, other.progressBarPosition) && _deepEquals(enableMobileCameraSwap, other.enableMobileCameraSwap);
   }
 
   @override
@@ -742,7 +786,12 @@ class CardioTestOptionsMessage {
 }
 
 class BloodPressureMessage {
-  BloodPressureMessage({required this.systolic, required this.diastolic, this.label});
+  BloodPressureMessage({
+    required this.systolic,
+    required this.diastolic,
+    this.label,
+    this.calibration,
+  });
 
   int systolic;
 
@@ -750,13 +799,20 @@ class BloodPressureMessage {
 
   String? label;
 
+  /// Set when the numbers come from the patient's calibration (appointment scan).
+  BloodPressureCalibrationMessage? calibration;
+
   List<Object?> _toList() {
-    return <Object?>[systolic, diastolic, label];
+    return <Object?>[
+      systolic,
+      diastolic,
+      label,
+      calibration,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static BloodPressureMessage decode(Object result) {
     result as List<Object?>;
@@ -764,6 +820,7 @@ class BloodPressureMessage {
       systolic: result[0]! as int,
       diastolic: result[1]! as int,
       label: result[2] as String?,
+      calibration: result[3] as BloodPressureCalibrationMessage?,
     );
   }
 
@@ -776,9 +833,7 @@ class BloodPressureMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(systolic, other.systolic) &&
-        _deepEquals(diastolic, other.diastolic) &&
-        _deepEquals(label, other.label);
+    return _deepEquals(systolic, other.systolic) && _deepEquals(diastolic, other.diastolic) && _deepEquals(label, other.label) && _deepEquals(calibration, other.calibration);
   }
 
   @override
@@ -787,7 +842,128 @@ class BloodPressureMessage {
 
   @override
   String toString() {
-    return 'BloodPressureMessage(systolic: $systolic, diastolic: $diastolic, label: $label)';
+    return 'BloodPressureMessage(systolic: $systolic, diastolic: $diastolic, label: $label, calibration: $calibration)';
+  }
+}
+
+class BloodPressureCalibrationMessage {
+  BloodPressureCalibrationMessage({
+    this.calibratedAtMillis,
+    this.validUntilMillis,
+    required this.isExpired,
+  });
+
+  /// Milliseconds since the epoch, UTC.
+  int? calibratedAtMillis;
+
+  int? validUntilMillis;
+
+  bool isExpired;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      calibratedAtMillis,
+      validUntilMillis,
+      isExpired,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static BloodPressureCalibrationMessage decode(Object result) {
+    result as List<Object?>;
+    return BloodPressureCalibrationMessage(
+      calibratedAtMillis: result[0] as int?,
+      validUntilMillis: result[1] as int?,
+      isExpired: result[2]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! BloodPressureCalibrationMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(calibratedAtMillis, other.calibratedAtMillis) && _deepEquals(validUntilMillis, other.validUntilMillis) && _deepEquals(isExpired, other.isExpired);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'BloodPressureCalibrationMessage(calibratedAtMillis: $calibratedAtMillis, validUntilMillis: $validUntilMillis, isExpired: $isExpired)';
+  }
+}
+
+class BloodPressureClassificationMessage {
+  BloodPressureClassificationMessage({
+    required this.color,
+    required this.label,
+    this.message,
+    this.localizedLabel,
+    this.text,
+  });
+
+  BloodPressureColorMessage color;
+
+  String label;
+
+  String? message;
+
+  String? localizedLabel;
+
+  String? text;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      color,
+      label,
+      message,
+      localizedLabel,
+      text,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static BloodPressureClassificationMessage decode(Object result) {
+    result as List<Object?>;
+    return BloodPressureClassificationMessage(
+      color: result[0]! as BloodPressureColorMessage,
+      label: result[1]! as String,
+      message: result[2] as String?,
+      localizedLabel: result[3] as String?,
+      text: result[4] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! BloodPressureClassificationMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(color, other.color) && _deepEquals(label, other.label) && _deepEquals(message, other.message) && _deepEquals(localizedLabel, other.localizedLabel) && _deepEquals(text, other.text);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'BloodPressureClassificationMessage(color: $color, label: $label, message: $message, localizedLabel: $localizedLabel, text: $text)';
   }
 }
 
@@ -798,6 +974,7 @@ class CardioResultMessage {
     this.heartRate,
     this.heartRateConfidence,
     this.bloodPressure,
+    this.bloodPressureClassification,
     this.spo2,
     this.hrv,
     this.respiratoryRate,
@@ -816,6 +993,8 @@ class CardioResultMessage {
   String? heartRateConfidence;
 
   BloodPressureMessage? bloodPressure;
+
+  BloodPressureClassificationMessage? bloodPressureClassification;
 
   int? spo2;
 
@@ -837,6 +1016,7 @@ class CardioResultMessage {
       heartRate,
       heartRateConfidence,
       bloodPressure,
+      bloodPressureClassification,
       spo2,
       hrv,
       respiratoryRate,
@@ -847,8 +1027,7 @@ class CardioResultMessage {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static CardioResultMessage decode(Object result) {
     result as List<Object?>;
@@ -858,12 +1037,13 @@ class CardioResultMessage {
       heartRate: result[2] as int?,
       heartRateConfidence: result[3] as String?,
       bloodPressure: result[4] as BloodPressureMessage?,
-      spo2: result[5] as int?,
-      hrv: result[6] as int?,
-      respiratoryRate: result[7] as int?,
-      appUserId: result[8] as String?,
-      elapsedSeconds: result[9] as double?,
-      rawJson: result[10]! as String,
+      bloodPressureClassification: result[5] as BloodPressureClassificationMessage?,
+      spo2: result[6] as int?,
+      hrv: result[7] as int?,
+      respiratoryRate: result[8] as int?,
+      appUserId: result[9] as String?,
+      elapsedSeconds: result[10] as double?,
+      rawJson: result[11]! as String,
     );
   }
 
@@ -876,17 +1056,7 @@ class CardioResultMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(testId, other.testId) &&
-        _deepEquals(createdAtMillis, other.createdAtMillis) &&
-        _deepEquals(heartRate, other.heartRate) &&
-        _deepEquals(heartRateConfidence, other.heartRateConfidence) &&
-        _deepEquals(bloodPressure, other.bloodPressure) &&
-        _deepEquals(spo2, other.spo2) &&
-        _deepEquals(hrv, other.hrv) &&
-        _deepEquals(respiratoryRate, other.respiratoryRate) &&
-        _deepEquals(appUserId, other.appUserId) &&
-        _deepEquals(elapsedSeconds, other.elapsedSeconds) &&
-        _deepEquals(rawJson, other.rawJson);
+    return _deepEquals(testId, other.testId) && _deepEquals(createdAtMillis, other.createdAtMillis) && _deepEquals(heartRate, other.heartRate) && _deepEquals(heartRateConfidence, other.heartRateConfidence) && _deepEquals(bloodPressure, other.bloodPressure) && _deepEquals(bloodPressureClassification, other.bloodPressureClassification) && _deepEquals(spo2, other.spo2) && _deepEquals(hrv, other.hrv) && _deepEquals(respiratoryRate, other.respiratoryRate) && _deepEquals(appUserId, other.appUserId) && _deepEquals(elapsedSeconds, other.elapsedSeconds) && _deepEquals(rawJson, other.rawJson);
   }
 
   @override
@@ -895,12 +1065,15 @@ class CardioResultMessage {
 
   @override
   String toString() {
-    return 'CardioResultMessage(testId: $testId, createdAtMillis: $createdAtMillis, heartRate: $heartRate, heartRateConfidence: $heartRateConfidence, bloodPressure: $bloodPressure, spo2: $spo2, hrv: $hrv, respiratoryRate: $respiratoryRate, appUserId: $appUserId, elapsedSeconds: $elapsedSeconds, rawJson: $rawJson)';
+    return 'CardioResultMessage(testId: $testId, createdAtMillis: $createdAtMillis, heartRate: $heartRate, heartRateConfidence: $heartRateConfidence, bloodPressure: $bloodPressure, bloodPressureClassification: $bloodPressureClassification, spo2: $spo2, hrv: $hrv, respiratoryRate: $respiratoryRate, appUserId: $appUserId, elapsedSeconds: $elapsedSeconds, rawJson: $rawJson)';
   }
 }
 
 class CardioScanFailureMessage {
-  CardioScanFailureMessage({required this.kind, this.error});
+  CardioScanFailureMessage({
+    required this.kind,
+    this.error,
+  });
 
   CardioScanFailureKindMessage kind;
 
@@ -908,12 +1081,14 @@ class CardioScanFailureMessage {
   CardioErrorMessage? error;
 
   List<Object?> _toList() {
-    return <Object?>[kind, error];
+    return <Object?>[
+      kind,
+      error,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static CardioScanFailureMessage decode(Object result) {
     result as List<Object?>;
@@ -947,19 +1122,24 @@ class CardioScanFailureMessage {
 
 /// Exactly one of the two is set.
 class CardioTestOutcomeMessage {
-  CardioTestOutcomeMessage({this.result, this.failure});
+  CardioTestOutcomeMessage({
+    this.result,
+    this.failure,
+  });
 
   CardioResultMessage? result;
 
   CardioScanFailureMessage? failure;
 
   List<Object?> _toList() {
-    return <Object?>[result, failure];
+    return <Object?>[
+      result,
+      failure,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static CardioTestOutcomeMessage decode(Object result) {
     result as List<Object?>;
@@ -992,7 +1172,10 @@ class CardioTestOutcomeMessage {
 }
 
 class CardioTestStatusMessage {
-  CardioTestStatusMessage({required this.step, this.failure});
+  CardioTestStatusMessage({
+    required this.step,
+    this.failure,
+  });
 
   CardioTestStepMessage step;
 
@@ -1000,12 +1183,14 @@ class CardioTestStatusMessage {
   CardioScanFailureMessage? failure;
 
   List<Object?> _toList() {
-    return <Object?>[step, failure];
+    return <Object?>[
+      step,
+      failure,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static CardioTestStatusMessage decode(Object result) {
     result as List<Object?>;
@@ -1037,6 +1222,197 @@ class CardioTestStatusMessage {
   }
 }
 
+class CardioPatientStatusMessage {
+  CardioPatientStatusMessage({
+    required this.appUserId,
+    this.dateOfBirth,
+    this.sexAtBirth,
+    required this.isCalibrated,
+    required this.isExpired,
+    this.calibratedAtMillis,
+    this.validUntilMillis,
+    required this.readings,
+  });
+
+  String appUserId;
+
+  /// "YYYY-MM-DD" (Gregorian); null: not given yet.
+  String? dateOfBirth;
+
+  CardioSexAtBirthMessage? sexAtBirth;
+
+  bool isCalibrated;
+
+  bool isExpired;
+
+  /// Milliseconds since the epoch, UTC.
+  int? calibratedAtMillis;
+
+  int? validUntilMillis;
+
+  int readings;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      appUserId,
+      dateOfBirth,
+      sexAtBirth,
+      isCalibrated,
+      isExpired,
+      calibratedAtMillis,
+      validUntilMillis,
+      readings,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static CardioPatientStatusMessage decode(Object result) {
+    result as List<Object?>;
+    return CardioPatientStatusMessage(
+      appUserId: result[0]! as String,
+      dateOfBirth: result[1] as String?,
+      sexAtBirth: result[2] as CardioSexAtBirthMessage?,
+      isCalibrated: result[3]! as bool,
+      isExpired: result[4]! as bool,
+      calibratedAtMillis: result[5] as int?,
+      validUntilMillis: result[6] as int?,
+      readings: result[7]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! CardioPatientStatusMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(appUserId, other.appUserId) && _deepEquals(dateOfBirth, other.dateOfBirth) && _deepEquals(sexAtBirth, other.sexAtBirth) && _deepEquals(isCalibrated, other.isCalibrated) && _deepEquals(isExpired, other.isExpired) && _deepEquals(calibratedAtMillis, other.calibratedAtMillis) && _deepEquals(validUntilMillis, other.validUntilMillis) && _deepEquals(readings, other.readings);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'CardioPatientStatusMessage(appUserId: $appUserId, dateOfBirth: $dateOfBirth, sexAtBirth: $sexAtBirth, isCalibrated: $isCalibrated, isExpired: $isExpired, calibratedAtMillis: $calibratedAtMillis, validUntilMillis: $validUntilMillis, readings: $readings)';
+  }
+}
+
+/// Exactly one of the two is set.
+class CardioPatientStatusOutcomeMessage {
+  CardioPatientStatusOutcomeMessage({
+    this.patient,
+    this.error,
+  });
+
+  CardioPatientStatusMessage? patient;
+
+  CardioErrorMessage? error;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      patient,
+      error,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static CardioPatientStatusOutcomeMessage decode(Object result) {
+    result as List<Object?>;
+    return CardioPatientStatusOutcomeMessage(
+      patient: result[0] as CardioPatientStatusMessage?,
+      error: result[1] as CardioErrorMessage?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! CardioPatientStatusOutcomeMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(patient, other.patient) && _deepEquals(error, other.error);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'CardioPatientStatusOutcomeMessage(patient: $patient, error: $error)';
+  }
+}
+
+/// Calibrated: [patient] is set, and [test] when the user chose Start test on "Calibration
+/// Complete!". Not calibrated: only [failure] is set.
+class CardioCalibrationOutcomeMessage {
+  CardioCalibrationOutcomeMessage({
+    this.patient,
+    this.test,
+    this.failure,
+  });
+
+  CardioPatientStatusMessage? patient;
+
+  CardioTestOutcomeMessage? test;
+
+  CardioScanFailureMessage? failure;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      patient,
+      test,
+      failure,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static CardioCalibrationOutcomeMessage decode(Object result) {
+    result as List<Object?>;
+    return CardioCalibrationOutcomeMessage(
+      patient: result[0] as CardioPatientStatusMessage?,
+      test: result[1] as CardioTestOutcomeMessage?,
+      failure: result[2] as CardioScanFailureMessage?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! CardioCalibrationOutcomeMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(patient, other.patient) && _deepEquals(test, other.test) && _deepEquals(failure, other.failure);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'CardioCalibrationOutcomeMessage(patient: $patient, test: $test, failure: $failure)';
+  }
+}
+
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -1044,68 +1420,89 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is EnvironmentKindMessage) {
+    }    else if (value is EnvironmentKindMessage) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is EntitlementSourceMessage) {
+    }    else if (value is EntitlementSourceMessage) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is LogLevelMessage) {
+    }    else if (value is LogLevelMessage) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is CardioLanguageMessage) {
+    }    else if (value is CardioLanguageMessage) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    } else if (value is ProgressBarPositionMessage) {
+    }    else if (value is ProgressBarPositionMessage) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    } else if (value is CardioScanFailureKindMessage) {
+    }    else if (value is BloodPressureColorMessage) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    } else if (value is CardioTestStepMessage) {
+    }    else if (value is CardioScanFailureKindMessage) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    } else if (value is EnvironmentMessage) {
+    }    else if (value is CardioTestStepMessage) {
       buffer.putUint8(136);
-      writeValue(buffer, value.encode());
-    } else if (value is InitializeRequest) {
+      writeValue(buffer, value.index);
+    }    else if (value is CardioSexAtBirthMessage) {
       buffer.putUint8(137);
-      writeValue(buffer, value.encode());
-    } else if (value is CardioErrorMessage) {
+      writeValue(buffer, value.index);
+    }    else if (value is EnvironmentMessage) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    } else if (value is AvailabilityMessage) {
+    }    else if (value is InitializeRequest) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    } else if (value is CardioPaletteMessage) {
+    }    else if (value is CardioErrorMessage) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    } else if (value is CardioStyleMessage) {
+    }    else if (value is AvailabilityMessage) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is InstructionItemMessage) {
+    }    else if (value is CardioPaletteMessage) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    } else if (value is InstructionTranslationMessage) {
+    }    else if (value is CardioStyleMessage) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    } else if (value is CardioTestOptionsMessage) {
+    }    else if (value is InstructionItemMessage) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    } else if (value is BloodPressureMessage) {
+    }    else if (value is InstructionTranslationMessage) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    } else if (value is CardioResultMessage) {
+    }    else if (value is CardioTestOptionsMessage) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    } else if (value is CardioScanFailureMessage) {
+    }    else if (value is BloodPressureMessage) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    } else if (value is CardioTestOutcomeMessage) {
+    }    else if (value is BloodPressureCalibrationMessage) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    } else if (value is CardioTestStatusMessage) {
+    }    else if (value is BloodPressureClassificationMessage) {
       buffer.putUint8(149);
+      writeValue(buffer, value.encode());
+    }    else if (value is CardioResultMessage) {
+      buffer.putUint8(150);
+      writeValue(buffer, value.encode());
+    }    else if (value is CardioScanFailureMessage) {
+      buffer.putUint8(151);
+      writeValue(buffer, value.encode());
+    }    else if (value is CardioTestOutcomeMessage) {
+      buffer.putUint8(152);
+      writeValue(buffer, value.encode());
+    }    else if (value is CardioTestStatusMessage) {
+      buffer.putUint8(153);
+      writeValue(buffer, value.encode());
+    }    else if (value is CardioPatientStatusMessage) {
+      buffer.putUint8(154);
+      writeValue(buffer, value.encode());
+    }    else if (value is CardioPatientStatusOutcomeMessage) {
+      buffer.putUint8(155);
+      writeValue(buffer, value.encode());
+    }    else if (value is CardioCalibrationOutcomeMessage) {
+      buffer.putUint8(156);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1132,38 +1529,54 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : ProgressBarPositionMessage.values[value];
       case 134:
         final value = readValue(buffer) as int?;
-        return value == null ? null : CardioScanFailureKindMessage.values[value];
+        return value == null ? null : BloodPressureColorMessage.values[value];
       case 135:
         final value = readValue(buffer) as int?;
-        return value == null ? null : CardioTestStepMessage.values[value];
+        return value == null ? null : CardioScanFailureKindMessage.values[value];
       case 136:
-        return EnvironmentMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : CardioTestStepMessage.values[value];
       case 137:
-        return InitializeRequest.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : CardioSexAtBirthMessage.values[value];
       case 138:
-        return CardioErrorMessage.decode(readValue(buffer)!);
+        return EnvironmentMessage.decode(readValue(buffer)!);
       case 139:
-        return AvailabilityMessage.decode(readValue(buffer)!);
+        return InitializeRequest.decode(readValue(buffer)!);
       case 140:
-        return CardioPaletteMessage.decode(readValue(buffer)!);
+        return CardioErrorMessage.decode(readValue(buffer)!);
       case 141:
-        return CardioStyleMessage.decode(readValue(buffer)!);
+        return AvailabilityMessage.decode(readValue(buffer)!);
       case 142:
-        return InstructionItemMessage.decode(readValue(buffer)!);
+        return CardioPaletteMessage.decode(readValue(buffer)!);
       case 143:
-        return InstructionTranslationMessage.decode(readValue(buffer)!);
+        return CardioStyleMessage.decode(readValue(buffer)!);
       case 144:
-        return CardioTestOptionsMessage.decode(readValue(buffer)!);
+        return InstructionItemMessage.decode(readValue(buffer)!);
       case 145:
-        return BloodPressureMessage.decode(readValue(buffer)!);
+        return InstructionTranslationMessage.decode(readValue(buffer)!);
       case 146:
-        return CardioResultMessage.decode(readValue(buffer)!);
+        return CardioTestOptionsMessage.decode(readValue(buffer)!);
       case 147:
-        return CardioScanFailureMessage.decode(readValue(buffer)!);
+        return BloodPressureMessage.decode(readValue(buffer)!);
       case 148:
-        return CardioTestOutcomeMessage.decode(readValue(buffer)!);
+        return BloodPressureCalibrationMessage.decode(readValue(buffer)!);
       case 149:
+        return BloodPressureClassificationMessage.decode(readValue(buffer)!);
+      case 150:
+        return CardioResultMessage.decode(readValue(buffer)!);
+      case 151:
+        return CardioScanFailureMessage.decode(readValue(buffer)!);
+      case 152:
+        return CardioTestOutcomeMessage.decode(readValue(buffer)!);
+      case 153:
         return CardioTestStatusMessage.decode(readValue(buffer)!);
+      case 154:
+        return CardioPatientStatusMessage.decode(readValue(buffer)!);
+      case 155:
+        return CardioPatientStatusOutcomeMessage.decode(readValue(buffer)!);
+      case 156:
+        return CardioCalibrationOutcomeMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1174,20 +1587,21 @@ class ISelfieCardioHostApi {
   /// Constructor for [ISelfieCardioHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  ISelfieCardioHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
-    : pigeonVar_binaryMessenger = binaryMessenger,
-      pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-          ? '.$messageChannelSuffix'
-          : '';
+  ISelfieCardioHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<AvailabilityMessage> initialize(InitializeRequest request) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.initialize$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.initialize$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1196,16 +1610,16 @@ class ISelfieCardioHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[request]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as AvailabilityMessage;
   }
 
   Future<bool> isInitialized() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.isInitialized$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.isInitialized$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1214,16 +1628,16 @@ class ISelfieCardioHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> setLogLevel(LogLevelMessage level) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.setLogLevel$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.setLogLevel$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1231,14 +1645,18 @@ class ISelfieCardioHostApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[level]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Checks the plan, opens the native test and answers when it closes — with the vitals or the
   /// failure. Fails with "test-in-progress" while another test is open.
   Future<CardioTestOutcomeMessage> startCardioTest(CardioTestOptionsMessage options) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.startCardioTest$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.startCardioTest$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1247,17 +1665,17 @@ class ISelfieCardioHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[options]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as CardioTestOutcomeMessage;
   }
 
   /// Whether the user on this device chose "Don't show this again" on the instructions page.
   Future<bool> isInstructionPageDismissedByUser() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.isInstructionPageDismissedByUser$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.isInstructionPageDismissedByUser$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1266,17 +1684,17 @@ class ISelfieCardioHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   /// Shows the instructions page again from the next test on.
   Future<void> resetInstructionPageDontShowAgain() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.resetInstructionPageDontShowAgain$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.resetInstructionPageDontShowAgain$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1284,7 +1702,72 @@ class ISelfieCardioHostApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// The session patient's (appUserId) profile and calibration.
+  Future<CardioPatientStatusOutcomeMessage> patientStatus() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.patientStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CardioPatientStatusOutcomeMessage;
+  }
+
+  /// Opens the native calibration flow and answers when it closes — calibrated (and the test, when
+  /// started from it) or the failure. Fails with "test-in-progress" while a test or calibration is
+  /// open. Test statuses come through onTestStatus.
+  Future<CardioCalibrationOutcomeMessage> startCalibration(CardioTestOptionsMessage options) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.startCalibration$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[options]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CardioCalibrationOutcomeMessage;
+  }
+
+  /// Opens the native appointment scan (status → calibrated scan, or the questions first) and
+  /// answers when it closes. Fails with "test-in-progress" while another flow is open.
+  Future<CardioTestOutcomeMessage> startAppointmentScan(CardioTestOptionsMessage options) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioHostApi.startAppointmentScan$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[options]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CardioTestOutcomeMessage;
   }
 }
 
@@ -1294,18 +1777,16 @@ abstract class ISelfieCardioFlutterApi {
 
   void onTestStatus(CardioTestStatusMessage status);
 
-  static void setUp(
-    ISelfieCardioFlutterApi? api, {
-    BinaryMessenger? binaryMessenger,
+  static void setUp(ISelfieCardioFlutterApi? api, {
+    BinaryMessenger? binaryMessenger, 
     String messageChannelSuffix = '',
-  }) {
+  }) 
+{
     messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioFlutterApi.onTestStatus$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.iselfie_sdk.ISelfieCardioFlutterApi.onTestStatus$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1317,10 +1798,8 @@ abstract class ISelfieCardioFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }

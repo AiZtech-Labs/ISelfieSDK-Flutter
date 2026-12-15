@@ -6,7 +6,7 @@ abstract final class ExampleConfig {
   static const String apiKey = String.fromEnvironment('ISELFIE_API_KEY');
   static const String _environment = String.fromEnvironment(
     'ISELFIE_ENV',
-    defaultValue: 'development',
+    defaultValue: 'production',
   );
 
   static bool get isProduction => _environment == 'production';

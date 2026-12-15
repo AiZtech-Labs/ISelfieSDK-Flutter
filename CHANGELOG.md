@@ -1,3 +1,17 @@
+## 1.1.0-rc.1
+
+On native iSelfie SDK 1.1.0-rc.1.
+
+- TeleHealth blood pressure flow, for the patient given as `appUserId` to `initialize`:
+  `ISelfieCardio.patientStatus()`, `ISelfieCardio.startCalibration()` (returns a
+  `CardioCalibrationOutcome`) and `ISelfieCardio.startAppointmentScan()`.
+- `CardioResult.bloodPressure.calibration` on a calibrated appointment scan, and
+  `CardioResult.bloodPressureClassification` (color, label, message, and the translated
+  `localizedLabel` and `text` the result page shows) on an uncalibrated one.
+- `CardioError.serverCode`: the API's own code when it sent one.
+
+`startCardioTest`, its result and the webhook are unchanged.
+
 ## 1.0.0-rc.2
 
 On native iSelfie SDK 1.0.0-rc.2. No API changes.

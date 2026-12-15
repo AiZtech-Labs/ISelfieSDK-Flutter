@@ -3,7 +3,9 @@
 import 'dart:convert';
 
 import '../models/availability.dart';
+import '../models/cardio_calibration_outcome.dart';
 import '../models/cardio_error.dart';
+import '../models/cardio_patient.dart';
 import '../models/cardio_instruction_content.dart';
 import '../models/cardio_language.dart';
 import '../models/cardio_result.dart';
@@ -136,7 +138,8 @@ extension CardioTestOptionsToMessage on CardioTestOptions {
 // region Native → Dart
 
 extension CardioErrorFromMessage on CardioErrorMessage {
-  CardioError toModel() => CardioError(code: CardioErrorCode.fromValue(code), message: message);
+  CardioError toModel() =>
+      CardioError(code: CardioErrorCode.fromValue(code), message: message, serverCode: serverCode);
 }
 
 extension AvailabilityFromMessage on AvailabilityMessage {
@@ -158,7 +161,31 @@ extension CardioResultFromMessage on CardioResultMessage {
             systolic: bloodPressure!.systolic,
             diastolic: bloodPressure!.diastolic,
             label: bloodPressure!.label,
+            calibration: switch (bloodPressure!.calibration) {
+              final calibration? => CardioBloodPressureCalibration(
+                calibratedAt: CardioPatientStatusFromMessage._utc(calibration.calibratedAtMillis),
+                validUntil: CardioPatientStatusFromMessage._utc(calibration.validUntilMillis),
+                isExpired: calibration.isExpired,
+              ),
+              null => null,
+            },
           ),
+    bloodPressureClassification: switch (bloodPressureClassification) {
+      final classification? => CardioBloodPressureClassification(
+        color: switch (classification.color) {
+          BloodPressureColorMessage.green => CardioBloodPressureColor.green,
+          BloodPressureColorMessage.yellow => CardioBloodPressureColor.yellow,
+          BloodPressureColorMessage.amber => CardioBloodPressureColor.amber,
+          BloodPressureColorMessage.red => CardioBloodPressureColor.red,
+          BloodPressureColorMessage.gray => CardioBloodPressureColor.gray,
+        },
+        label: classification.label,
+        message: classification.message,
+        localizedLabel: classification.localizedLabel,
+        text: classification.text,
+      ),
+      null => null,
+    },
     spo2: spo2,
     hrv: hrv,
     respiratoryRate: respiratoryRate,
@@ -216,6 +243,48 @@ extension CardioTestOutcomeFromMessage on CardioTestOutcomeMessage {
     // Never sent by the native side; treated like a failure the app can still handle.
     return CardioTestFailed(
       ResultErrorFailure(const CardioError(message: 'The test ended without a result')),
+    );
+  }
+}
+
+extension CardioPatientStatusFromMessage on CardioPatientStatusMessage {
+  CardioPatientStatus toModel() => CardioPatientStatus(
+    appUserId: appUserId,
+    dateOfBirth: _day(dateOfBirth),
+    sexAtBirth: switch (sexAtBirth) {
+      CardioSexAtBirthMessage.male => CardioSexAtBirth.male,
+      CardioSexAtBirthMessage.female => CardioSexAtBirth.female,
+      null => null,
+    },
+    calibration: CardioCalibrationState(
+      isCalibrated: isCalibrated,
+      isExpired: isExpired,
+      calibratedAt: _utc(calibratedAtMillis),
+      validUntil: _utc(validUntilMillis),
+      readings: readings,
+    ),
+  );
+
+  static DateTime? _utc(int? millis) =>
+      millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
+
+  /// "YYYY-MM-DD" → that day at UTC midnight; null when malformed.
+  static DateTime? _day(String? value) {
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value ?? '');
+    if (match == null) return null;
+    return DateTime.utc(int.parse(match[1]!), int.parse(match[2]!), int.parse(match[3]!));
+  }
+}
+
+extension CardioCalibrationOutcomeFromMessage on CardioCalibrationOutcomeMessage {
+  CardioCalibrationOutcome toModel() {
+    if (patient case final patient?) {
+      return CardioCalibrationCompleted(patient.toModel(), test: test?.toModel());
+    }
+    // A failure, or (never sent) neither: treated like a failure the app can still handle.
+    return CardioCalibrationFailed(
+      failure?.toModel() ??
+          ResultErrorFailure(const CardioError(message: 'The calibration ended without a result')),
     );
   }
 }

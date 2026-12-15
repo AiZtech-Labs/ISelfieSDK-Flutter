@@ -1,0 +1,135 @@
+<!doctype html>
+<!--
+  Runs the iSelfie Web SDK (@aiztechlabs/cardio-sdk) inside the example app's WebView, exactly as a
+  web page would. The app loads this file with a base URL (the page's origin), then calls
+  window.startIselfieTest(config); config.flow picks the entry (test, calibration, appointment).
+  Every answer goes back through the "IselfieDemo" channel as JSON:
+  { type: 'completed' | 'failed' | 'cancelled', ... }.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>iSelfie Web SDK</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #050110; }
+      /* The Web SDK puts its iframe in the element with this id (its default containerId). */
+      #iselfietest { position: fixed; inset: 0; }
+      #status {
+        position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+        color: #ffffff; font: 16px -apple-system, Roboto, sans-serif; text-align: center; padding: 24px;
+      }
+    </style>
+    <!-- Pinned, as the Web SDK's README asks integrators to do. -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/@aiztechlabs/cardio-sdk@2.0.4/dist/iselfie-cardio-sdk.umd.min.js"
+      onerror="window.__iselfieSdkLoadFailed = true"
+    ></script>
+  </head>
+  <body>
+    <div id="status">Loading the iSelfie Web SDK…</div>
+    <div id="iselfietest"></div>
+    <script>
+      (function () {
+        function send(message) {
+          try {
+            IselfieDemo.postMessage(JSON.stringify(message));
+          } catch (e) {
+            console.error('IselfieDemo channel unavailable', e);
+          }
+        }
+
+        function showStatus(text) {
+          var el = document.getElementById('status');
+          el.textContent = text || '';
+          el.style.display = text ? 'flex' : 'none';
+        }
+
+        // The UMD build exposes the init function as window.ISelfieCardioSDK (its README calls it
+        // ISelfieTestSDK, which doesn't exist).
+        function sdkInit() {
+          var sdk = window.ISelfieCardioSDK;
+          if (typeof sdk === 'function') return sdk;
+          if (sdk && typeof sdk.default === 'function') return sdk.default;
+          return null;
+        }
+
+        // The iSelfie test page reports each step to its parent (type 'iselfietest-status'); the
+        // Web SDK ignores them, so they're logged here (the app shows the console in debug).
+        window.addEventListener('message', function (event) {
+          var data = event.data;
+          if (data && data.type === 'iselfietest-status') {
+            console.log('[iselfie status] ' + JSON.stringify({ status: data.status, data: data.data }));
+          }
+        });
+
+        window.addEventListener('error', function (event) {
+          send({ type: 'failed', code: 'WEB_PAGE_ERROR', message: String(event.message) });
+        });
+
+        // The Web SDK method for each flow the app can ask for.
+        var FLOWS = {
+          test: 'startCardioTest',
+          calibration: 'startCalibration',
+          appointment: 'startAppointmentScan',
+        };
+
+        window.startIselfieTest = async function (config) {
+          var init = sdkInit();
+          if (window.__iselfieSdkLoadFailed || !init) {
+            send({ type: 'failed', code: 'WEB_SDK_NOT_LOADED', message: 'Could not load the iSelfie Web SDK (check the connection).' });
+            return;
+          }
+
+          // The browser knows the device's IANA time zone; the Web SDK defaults to UTC otherwise.
+          var options = Object.assign({}, config.options);
+          if (!options.timezone) {
+            options.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Etc/UTC';
+          }
+
+          showStatus('Checking your plan…');
+          var sdk;
+          try {
+            sdk = await init({
+              apiKey: config.accessToken,
+              organizationId: config.organizationId,
+              verificationMethod: 'accesstoken',
+              environment: config.environment,
+              appUserId: config.appUserId,
+              options: options,
+              styles: config.styles || {},
+            });
+          } catch (e) {
+            showStatus('');
+            send({ type: 'failed', code: e && e.code, message: String((e && e.message) || e) });
+            return;
+          }
+
+          if (!sdk || !sdk.success) {
+            showStatus('');
+            send({
+              type: 'failed',
+              code: sdk && sdk.isAvailable && sdk.isAvailable.code,
+              message: (sdk && sdk.message) || 'The Web SDK could not start.',
+            });
+            return;
+          }
+
+          showStatus('');
+          try {
+            // Calibration resolves { status } on Close, { test, status } after its test.
+            var result = await sdk[FLOWS[config.flow] || FLOWS.test]();
+            send({ type: 'completed', result: result });
+          } catch (e) {
+            var code = e && e.code;
+            send({
+              type: code === 'AIZERR011' ? 'cancelled' : 'failed',
+              code: code,
+              message: String((e && e.message) || e),
+            });
+          }
+        };
+      })();
+    </script>
+  </body>
+</html>

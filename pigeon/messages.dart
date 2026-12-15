@@ -52,11 +52,14 @@ class InitializeRequest {
 }
 
 class CardioErrorMessage {
-  CardioErrorMessage({this.code, required this.message});
+  CardioErrorMessage({this.code, required this.message, this.serverCode});
 
   /// The web SDK's error code (e.g. "AIZERR002"), or null when the error has none.
   String? code;
   String message;
+
+  /// The API's own code when it sent one, e.g. "BP_REPEAT_TEST".
+  String? serverCode;
 }
 
 class AvailabilityMessage {
@@ -181,11 +184,41 @@ class CardioTestOptionsMessage {
 }
 
 class BloodPressureMessage {
-  BloodPressureMessage({required this.systolic, required this.diastolic, this.label});
+  BloodPressureMessage({required this.systolic, required this.diastolic, this.label, this.calibration});
 
   int systolic;
   int diastolic;
   String? label;
+
+  /// Set when the numbers come from the patient's calibration (appointment scan).
+  BloodPressureCalibrationMessage? calibration;
+}
+
+class BloodPressureCalibrationMessage {
+  BloodPressureCalibrationMessage({this.calibratedAtMillis, this.validUntilMillis, required this.isExpired});
+
+  /// Milliseconds since the epoch, UTC.
+  int? calibratedAtMillis;
+  int? validUntilMillis;
+  bool isExpired;
+}
+
+enum BloodPressureColorMessage { green, yellow, amber, red, gray }
+
+class BloodPressureClassificationMessage {
+  BloodPressureClassificationMessage({
+    required this.color,
+    required this.label,
+    this.message,
+    this.localizedLabel,
+    this.text,
+  });
+
+  BloodPressureColorMessage color;
+  String label;
+  String? message;
+  String? localizedLabel;
+  String? text;
 }
 
 class CardioResultMessage {
@@ -195,6 +228,7 @@ class CardioResultMessage {
     this.heartRate,
     this.heartRateConfidence,
     this.bloodPressure,
+    this.bloodPressureClassification,
     this.spo2,
     this.hrv,
     this.respiratoryRate,
@@ -210,6 +244,7 @@ class CardioResultMessage {
   int? heartRate;
   String? heartRateConfidence;
   BloodPressureMessage? bloodPressure;
+  BloodPressureClassificationMessage? bloodPressureClassification;
   int? spo2;
   int? hrv;
   int? respiratoryRate;
@@ -267,6 +302,56 @@ class CardioTestStatusMessage {
 
 // endregion
 
+// region BP calibration
+
+enum CardioSexAtBirthMessage { male, female }
+
+class CardioPatientStatusMessage {
+  CardioPatientStatusMessage({
+    required this.appUserId,
+    this.dateOfBirth,
+    this.sexAtBirth,
+    required this.isCalibrated,
+    required this.isExpired,
+    this.calibratedAtMillis,
+    this.validUntilMillis,
+    required this.readings,
+  });
+
+  String appUserId;
+
+  /// "YYYY-MM-DD" (Gregorian); null: not given yet.
+  String? dateOfBirth;
+  CardioSexAtBirthMessage? sexAtBirth;
+  bool isCalibrated;
+  bool isExpired;
+
+  /// Milliseconds since the epoch, UTC.
+  int? calibratedAtMillis;
+  int? validUntilMillis;
+  int readings;
+}
+
+/// Exactly one of the two is set.
+class CardioPatientStatusOutcomeMessage {
+  CardioPatientStatusOutcomeMessage({this.patient, this.error});
+
+  CardioPatientStatusMessage? patient;
+  CardioErrorMessage? error;
+}
+
+/// Calibrated: [patient] is set, and [test] when the user chose Start test on "Calibration
+/// Complete!". Not calibrated: only [failure] is set.
+class CardioCalibrationOutcomeMessage {
+  CardioCalibrationOutcomeMessage({this.patient, this.test, this.failure});
+
+  CardioPatientStatusMessage? patient;
+  CardioTestOutcomeMessage? test;
+  CardioScanFailureMessage? failure;
+}
+
+// endregion
+
 @HostApi()
 abstract class ISelfieCardioHostApi {
   @async
@@ -286,6 +371,21 @@ abstract class ISelfieCardioHostApi {
 
   /// Shows the instructions page again from the next test on.
   void resetInstructionPageDontShowAgain();
+
+  /// The session patient's (appUserId) profile and calibration.
+  @async
+  CardioPatientStatusOutcomeMessage patientStatus();
+
+  /// Opens the native calibration flow and answers when it closes — calibrated (and the test, when
+  /// started from it) or the failure. Fails with "test-in-progress" while a test or calibration is
+  /// open. Test statuses come through onTestStatus.
+  @async
+  CardioCalibrationOutcomeMessage startCalibration(CardioTestOptionsMessage options);
+
+  /// Opens the native appointment scan (status → calibrated scan, or the questions first) and
+  /// answers when it closes. Fails with "test-in-progress" while another flow is open.
+  @async
+  CardioTestOutcomeMessage startAppointmentScan(CardioTestOptionsMessage options);
 }
 
 /// Native → Dart: the steps of the open test.

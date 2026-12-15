@@ -1,6 +1,9 @@
 import 'package:meta/meta.dart';
 
 import '../models/availability.dart';
+import '../models/cardio_calibration_outcome.dart';
+import '../models/cardio_error.dart';
+import '../models/cardio_patient.dart';
 import '../models/cardio_test_options.dart';
 import '../models/cardio_test_outcome.dart';
 import '../models/cardio_test_status.dart';
@@ -69,6 +72,48 @@ class PigeonISelfieSdk extends ISelfieSdkPlatform {
 
   @override
   Future<void> resetInstructionPageDontShowAgain() => _hostApi.resetInstructionPageDontShowAgain();
+
+  @override
+  Future<CardioPatientStatus> patientStatus() async {
+    final outcome = await _hostApi.patientStatus();
+    if (outcome.patient case final patient?) return patient.toModel();
+    throw outcome.error?.toModel() ?? const CardioError(message: 'No patient status');
+  }
+
+  @override
+  Future<CardioCalibrationOutcome> startCalibration({
+    required CardioTestOptions options,
+    void Function(CardioTestStatus status)? onTestStatus,
+  }) async {
+    // Shares the test's slot: one test or calibration at a time.
+    if (_statusRelay.isListening) {
+      throw StateError('A cardio test or calibration is already open');
+    }
+    _statusRelay.listen(onTestStatus);
+    try {
+      final outcome = await _hostApi.startCalibration(options.toMessage());
+      return outcome.toModel();
+    } finally {
+      _statusRelay.stop();
+    }
+  }
+
+  @override
+  Future<CardioTestOutcome> startAppointmentScan({
+    required CardioTestOptions options,
+    void Function(CardioTestStatus status)? onStatus,
+  }) async {
+    if (_statusRelay.isListening) {
+      throw StateError('A cardio test or calibration is already open');
+    }
+    _statusRelay.listen(onStatus);
+    try {
+      final outcome = await _hostApi.startAppointmentScan(options.toMessage());
+      return outcome.toModel();
+    } finally {
+      _statusRelay.stop();
+    }
+  }
 }
 
 /// Receives the native test's status messages and hands them to the current test's listener.

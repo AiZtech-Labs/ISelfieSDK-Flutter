@@ -3,7 +3,9 @@ library;
 
 export 'src/iselfie_cardio.dart';
 export 'src/models/availability.dart';
+export 'src/models/cardio_calibration_outcome.dart';
 export 'src/models/cardio_error.dart';
+export 'src/models/cardio_patient.dart';
 export 'src/models/cardio_instruction_content.dart';
 export 'src/models/cardio_language.dart';
 export 'src/models/cardio_result.dart';

@@ -1,6 +1,8 @@
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../models/availability.dart';
+import '../models/cardio_calibration_outcome.dart';
+import '../models/cardio_patient.dart';
 import '../models/cardio_test_options.dart';
 import '../models/cardio_test_outcome.dart';
 import '../models/cardio_test_status.dart';
@@ -45,4 +47,17 @@ abstract class ISelfieSdkPlatform extends PlatformInterface {
   Future<bool> isInstructionPageDismissedByUser();
 
   Future<void> resetInstructionPageDontShowAgain();
+
+  Future<CardioPatientStatus> patientStatus() =>
+      throw UnimplementedError('patientStatus() is not implemented');
+
+  Future<CardioCalibrationOutcome> startCalibration({
+    required CardioTestOptions options,
+    void Function(CardioTestStatus status)? onTestStatus,
+  }) => throw UnimplementedError('startCalibration() is not implemented');
+
+  Future<CardioTestOutcome> startAppointmentScan({
+    required CardioTestOptions options,
+    void Function(CardioTestStatus status)? onStatus,
+  }) => throw UnimplementedError('startAppointmentScan() is not implemented');
 }

@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'samples.dart';
 import 'test_settings.dart';
 
-/// Every option of the ready-made test, grouped like the SDK's docs.
+/// Every option of the ready-made test, grouped like the SDK's docs. In web mode, the options
+/// the Web SDK lacks are turned off and the ones it handles differently say how.
 class OptionsForm extends StatelessWidget {
   const OptionsForm({super.key, required this.settings, required this.enabled});
 
   final ExampleSettings settings;
   final bool enabled;
+
+  bool get _isWeb => settings.sdkMode == SdkMode.web;
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +21,7 @@ class OptionsForm extends StatelessWidget {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_isWeb) _section(context, 'Web SDK', _web()),
           _section(context, 'Screens', _screens()),
           _section(context, 'Instructions page', _instructions()),
           _section(context, 'Result page', _results()),
@@ -26,6 +30,35 @@ class OptionsForm extends StatelessWidget {
       ),
     );
   }
+
+  List<Widget> _web() => [
+    TextFormField(
+      initialValue: settings.webOrigin,
+      enabled: enabled,
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      decoration: const InputDecoration(
+        labelText: 'Page origin',
+        helperText:
+            'https://localhost works for any organization. Any other domain must be in the '
+            "organization's allowed domains, as for a client's site.",
+        helperMaxLines: 3,
+      ),
+      onChanged: (value) => settings.update((s) => s.webOrigin = value.trim()),
+    ),
+  ];
+
+  /// A short line under an option the Web SDK handles differently.
+  Widget _webNote(String text) => Builder(
+    builder: (context) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    ),
+  );
 
   List<Widget> _screens() => [
     _dropdown<CardioLanguage>(
@@ -50,12 +83,15 @@ class OptionsForm extends StatelessWidget {
       },
       onChanged: (value) => settings.style = value,
     ),
+    if (_isWeb) _webNote('Web: "System" uses the device theme when the test starts.'),
     TextFormField(
       initialValue: settings.fontFamily,
       enabled: enabled,
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         labelText: 'Font family (optional)',
-        helperText: 'e.g. "Avenir Next" (iOS), "serif" (Android)',
+        helperText: _isWeb
+            ? 'Web: a font the browser has (e.g. "Avenir Next" on iOS)'
+            : 'e.g. "Avenir Next" (iOS), "serif" (Android)',
       ),
       onChanged: (value) => settings.update((s) => s.fontFamily = value),
     ),
@@ -76,19 +112,38 @@ class OptionsForm extends StatelessWidget {
       },
       onChanged: (value) => settings.instructions = value,
     ),
-    _switch('"Don\'t show this again" checkbox', settings.allowsDontShowAgain, (value) {
-      settings.allowsDontShowAgain = value;
-    }),
-    const _DontShowAgainStatus(),
+    if (_isWeb) ...[
+      // Not in the Web SDK: shown off, so the difference is visible.
+      const SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text('"Don\'t show this again" checkbox'),
+        subtitle: Text('Native SDK only'),
+        value: false,
+        onChanged: null,
+      ),
+    ] else ...[
+      _switch('"Don\'t show this again" checkbox', settings.allowsDontShowAgain, (value) {
+        settings.allowsDontShowAgain = value;
+      }),
+      const _DontShowAgainStatus(),
+    ],
   ];
 
   List<Widget> _results() => [
-    _switch('Show the result page', settings.displayResults, (value) {
-      settings.displayResults = value;
-    }),
+    if (_isWeb) ...[
+      _switch('Show the result page', settings.webDisplayResults, (value) {
+        settings.webDisplayResults = value;
+      }),
+      _webNote('Web: off by default — on, the page closes without returning the vitals.'),
+    ] else
+      _switch('Show the result page', settings.displayResults, (value) {
+        settings.displayResults = value;
+      }),
     _switch('Share button', settings.enableResultSharing, (value) {
       settings.enableResultSharing = value;
     }),
+    if (_isWeb) _webNote('Web: shares a PDF (the native SDK shares an image).'),
     _dropdown<String?>(
       label: 'Time zone of the date',
       value: settings.timeZoneId,

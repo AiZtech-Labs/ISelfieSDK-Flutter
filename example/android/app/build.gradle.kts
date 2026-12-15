@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "ai.iselfie.iselfie_sdk_example"
-    compileSdk = flutter.compileSdkVersion
+    // 37: permission_handler (camera permission for the Web SDK test) compiles against it. Only
+    // the APIs available at compile time; targetSdk and minSdk are unchanged.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
