@@ -39,7 +39,7 @@ dependencies:
   iselfie_sdk:
     git:
       url: https://github.com/AiZtech-Labs/ISelfieSDK-Flutter
-      ref: 1.1.0-rc.1
+      ref: 1.1.0-rc.2
 ```
 
 The plugin brings the matching native SDKs on its own: `ISelfieSDK` through Swift Package Manager

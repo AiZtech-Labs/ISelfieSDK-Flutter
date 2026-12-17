@@ -1,3 +1,10 @@
+## 1.1.0-rc.2
+
+On native iSelfie SDK 1.1.0-rc.2.
+
+- Android: release builds (R8, on by default in Flutter) no longer crash when the scan starts.
+  No app configuration is required.
+
 ## 1.1.0-rc.1
 
 On native iSelfie SDK 1.1.0-rc.1.
